@@ -1,0 +1,5 @@
+output/
+*.pdf
+csv_answer.png
+__pycache__/
+.DS_Store

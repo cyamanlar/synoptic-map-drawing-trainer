@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinoptik Harita Çizim Alıştırması</title>
+<style>
+  :root { --ink:#1a1a1a; --navy:#1f3a68; --muted:#5f6b76; --line:#d5dbe3; --bg:#f6f8fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 22px 8px; }
+  header h1 { margin:0; font-size:20px; color:var(--navy); }
+  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+  main { display:flex; gap:18px; padding:8px 22px 22px; align-items:flex-start; flex-wrap:wrap; }
+  #mapwrap { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; flex:1 1 760px; min-width:320px; }
+  #task { font-size:13px; color:var(--muted); margin:2px 4px 8px; line-height:1.45; }
+  #task b { color:var(--ink); }
+  canvas { width:100%; height:auto; display:block; touch-action:none; cursor:crosshair; }
+  aside { flex:0 1 330px; min-width:280px; display:flex; flex-direction:column; gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card h2 { font-size:14px; margin:0 0 8px; color:var(--navy); }
+  label { font-size:13px; display:block; margin:6px 0 2px; color:var(--muted); }
+  select, button { font: inherit; font-size:13px; }
+  select { width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  button { padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button:hover { background:#eef2f8; }
+  button.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
+  button.primary:hover { background:#2b4c86; }
+  button.on { background:#ffe9e6; border-color:#c0392b; color:#c0392b; }
+  #mode { font-size:13px; font-weight:600; margin-top:6px; }
+  #result { font-size:13px; white-space:pre-line; line-height:1.5; }
+  .good { color:#1e8449; } .ok { color:#b9770e; } .poor { color:#c0392b; }
+  .hint { font-size:12px; color:var(--muted); line-height:1.5; }
+  .legend span { display:inline-block; width:22px; height:3px; vertical-align:middle; margin-right:4px; }
+  @media print {
+    header, aside, #task .noprint { display:none !important; }
+    body { background:#fff; }
+    main { padding:0; }
+    #mapwrap { border:none; padding:0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sinoptik Harita Çizim Alıştırması · Synoptic Map Drawing Trainer</h1>
+  <p>İstasyon değerlerine bakarak izobar / kontur ve izotermleri çiz, puanını gör, doğru analizle karşılaştır. Ders kuralları (MTO302E) uygulanır.</p>
+</header>
+<main>
+  <section id="mapwrap">
+    <div id="task"></div>
+    <canvas id="map" width="1100" height="880"></canvas>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Harita</h2>
+      <label for="level">Seviye</label>
+      <select id="level">
+        <option value="surface">Yer haritası (izobar, 1000 / 4 hPa)</option>
+        <option value="850">850 hPa (150 / 3 gpdm) – adveksiyon</option>
+        <option value="700">700 hPa (300 / 6 gpdm) – sırt / oluk</option>
+        <option value="500" selected>500 hPa (552 / 6 gpdm) – sırt / oluk</option>
+        <option value="300">300 hPa (900 / 6 gpdm) – jet</option>
+      </select>
+      <label for="scenario">Durum</label>
+      <select id="scenario">
+        <option value="cutoff" selected>Kesik alçak (cut-off low)</option>
+        <option value="trough_ridge">Oluk – sırt</option>
+        <option value="cyclone">Siklon</option>
+        <option value="blocking">Blokaj</option>
+      </select>
+      <div class="row"><button class="primary" id="newmap">Yeni harita</button></div>
+    </div>
+    <div class="card">
+      <h2>Çizim</h2>
+      <div class="row">
+        <button id="m_contour" class="on">Kontur / izobar</button>
+        <button id="m_iso">İzoterm</button>
+      </div>
+      <div id="mode"></div>
+      <p class="hint">
+        <b>Sürükle:</b> basılı tutup çiz.<br>
+        <b>Touchpad:</b> çizgi boyunca <b>tek tek tıkla</b>, sonra <b>Çizgiyi bitir</b> (ya da çift tıkla / Enter).
+      </p>
+      <div class="row">
+        <button id="finish">Çizgiyi bitir</button>
+        <button id="undo">Geri al</button>
+        <button id="clear">Temizle</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Kontrol</h2>
+      <div class="row">
+        <button class="primary" id="check">Puanla</button>
+        <button id="answer">Cevabı göster</button>
+      </div>
+      <div id="result" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>Yazdır (elle çizim için)</h2>
+      <div class="row">
+        <button id="printws">Çalışma kâğıdı</button>
+        <button id="printans">Cevap anahtarı</button>
+      </div>
+      <p class="hint">Sınavdaki gibi kâğıt üzerinde çizmek için çalışma kâğıdını yazdır; sonra cevap anahtarıyla karşılaştır. Claude içindeki önizlemede yazdırma engellidir: <b>web/index.html</b> dosyasını Chrome'da açınca (ya da GitHub Pages'te) çalışır.</p>
+    </div>
+    <div class="card legend hint">
+      <b>İzoterm renkleri:</b><br>
+      <span style="background:blue"></span>0 °C ve −20 °C &nbsp;
+      <span style="background:green"></span>−25 °C<br>
+      <span style="background:gold"></span>−30 °C &nbsp;
+      <span style="background:saddlebrown"></span>−35 °C &nbsp;
+      <span style="background:black"></span>−40 °C<br>
+      <span style="background:repeating-linear-gradient(90deg,red 0 5px,transparent 5px 8px)"></span>diğerleri (kırmızı kesikli)<br>
+      İstasyon: <span style="width:auto;height:auto;background:none;color:#1f3a68">mavi</span> = değer (sağ üst),
+      <span style="width:auto;height:auto;background:none;color:#b03a2e">kırmızı</span> = sıcaklık (sol üst).
+      Yer haritasında basınç kodludur: <b>124</b> = 1012,4 hPa.
+    </div>
+  </aside>
+</main>
+<script>
+"use strict";
+// ---------------------------------------------------------------- constants
+const LEVELS = {
+  surface: {title:"Yer haritası", unit:"hPa", base:1000, step:4, task:"İzobarları 1000 hPa tabanlı, 4 hPa aralıkla çiz; H ve L merkezlerini bul."},
+  "850":   {title:"850 hPa", unit:"gpdm", base:150, step:3, task:"Konturları 150 gpdm tabanlı, 3 gpdm aralıkla çiz; ADVEKSİYON analizi yap."},
+  "700":   {title:"700 hPa", unit:"gpdm", base:300, step:6, task:"Konturları 300 gpdm tabanlı, 6 gpdm aralıkla çiz; SIRT ve OLUK analizi yap."},
+  "500":   {title:"500 hPa", unit:"gpdm", base:552, step:6, task:"Konturları 552 gpdm tabanlı, 6 gpdm aralıkla çiz; SIRT ve OLUK analizi yap."},
+  "300":   {title:"300 hPa", unit:"gpdm", base:900, step:6, task:"Konturları 900 gpdm tabanlı, 6 gpdm aralıkla çiz; JET analizi yap (60 kt'den itibaren 20 kt aralıkla izotak)."},
+};
+const UPPER = {"850":[150,0.55,5,0.55], "700":[300,0.95,-5,0.50], "500":[562,1.55,-20,0.45], "300":[920,2.40,-45,0.30]};
+const ISO_COL = {"0":"blue", "-20":"blue", "-25":"green", "-30":"gold", "-35":"saddlebrown", "-40":"black"};
+const G = 9.80665, OMEGA = 7.292e-5, RE = 6.371e6, KT = 1.94384;
+const LON0 = -20, LON1 = 50, LAT0 = 28, LAT1 = 68;
+const NX = LON1 - LON0 + 1, NY = LAT1 - LAT0 + 1;
+
+// ---------------------------------------------------------------- random
+function rng(seed) {             // mulberry32
+  let a = seed >>> 0;
+  const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  f.u = (lo, hi) => lo + (hi - lo) * f();
+  f.n = (s) => s * Math.sqrt(-2 * Math.log(f() + 1e-12)) * Math.cos(2 * Math.PI * f());
+  return f;
+}
+const rad = d => d * Math.PI / 180;
+const grid = fn => { const a = []; for (let j = 0; j < NY; j++) { const r = new Float64Array(NX);
+  for (let i = 0; i < NX; i++) r[i] = fn(LON0 + i, LAT0 + j); a.push(r); } return a; };
+const blob = (lon, lat, lon0, lat0, amp, s) =>
+  amp * Math.exp(-(((lon - lon0) * Math.cos(rad(lat0))) ** 2 + (lat - lat0) ** 2) / (2 * s * s));
+
+// ---------------------------------------------------------------- fields
+function makeField(level, scenario, seed) {
+  const R = rng(seed * 7919 + 13);
+  let val, temp = null;
+  if (level === "surface") {
+    const nl = {cyclone:[2,2], trough_ridge:[1,2], cutoff:[2,1], blocking:[1,1]}[scenario];
+    const bl = [];
+    for (let k = 0; k < nl[0]; k++) bl.push([R.u(-10,40), R.u(38,62), -R.u(14,30), R.u(5,9)]);
+    for (let k = 0; k < nl[1]; k++) bl.push([R.u(-15,40), R.u(35,60), R.u(10,22), R.u(8,13)]);
+    if (scenario === "blocking") bl.push([R.u(5,25), R.u(52,62), 20, 10]);
+    const sg = R() < 0.5 ? -1 : 1;
+    val = grid((lo, la) => 1013 + bl.reduce((s, b) => s + blob(lo, la, ...b), 0) + 0.15 * (la - 45) * sg);
+  } else {
+    const [z0, dz, t0, dt] = UPPER[level];
+    const scale = dz / UPPER["500"][1];
+    const k = 2 * Math.PI / R.u(45, 60), phase = R.u(0, 360), ph2 = R.u(0, 2 * Math.PI);
+    const amp = {trough_ridge:9, cyclone:7, cutoff:8, blocking:6}[scenario] * scale * R.u(0.8, 1.2);
+    const extra = [], textra = [];
+    if (scenario === "cutoff" || scenario === "cyclone") {
+      const lo0 = R.u(5, 35), la0 = scenario === "cutoff" ? R.u(36, 46) : R.u(48, 58);
+      extra.push([lo0, la0, -(scenario === "cutoff" ? 12 : 8) * scale, 6]);
+      textra.push([lo0 - 1.5, la0, scenario === "cutoff" ? -6 : -4, 6]);
+    }
+    if (scenario === "blocking") {
+      const lo0 = R.u(5, 30), la0 = R.u(55, 62);
+      extra.push([lo0, la0, 10 * scale, 9], [lo0 + 2, la0 - 15, -7 * scale, 6]);
+      textra.push([lo0, la0, 4, 9]);
+    }
+    val = grid((lo, la) => {
+      const env = Math.exp(-(((la - 48) / 14) ** 2)), x = k * (lo - phase);
+      const shape = Math.cos(x) + 0.35 * Math.cos(2 * x + ph2);
+      return z0 - dz * 12 * Math.tanh((la - 45) / 12) + amp * shape * env + extra.reduce((s, b) => s + blob(lo, la, ...b), 0);
+    });
+    temp = grid((lo, la) => {
+      const env = Math.exp(-(((la - 48) / 14) ** 2)), x = k * (lo - phase);
+      const sh = Math.cos(x + 0.6) + 0.35 * Math.cos(2 * x + ph2 + 0.6);
+      return t0 - dt * 12 * Math.tanh((la - 45) / 12) - 0.35 * sh * env * amp / scale + textra.reduce((s, b) => s + blob(lo, la, ...b), 0);
+    });
+  }
+  // geostrophic wind
+  const u = [], v = [], kk = level === "surface" ? 100 / 1.2 : 10 * G;
+  for (let j = 0; j < NY; j++) {
+    const la = LAT0 + j, f = 2 * OMEGA * Math.sin(rad(la));
+    const dy = RE * rad(1), dx = RE * Math.cos(rad(la)) * rad(1);
+    const ur = new Float64Array(NX), vr = new Float64Array(NX);
+    for (let i = 0; i < NX; i++) {
+      const jm = Math.max(j - 1, 0), jp = Math.min(j + 1, NY - 1), im = Math.max(i - 1, 0), ip = Math.min(i + 1, NX - 1);
+      const dzdy = (val[jp][i] - val[jm][i]) / ((jp - jm) * dy), dzdx = (val[j][ip] - val[j][im]) / ((ip - im) * dx);
+      ur[i] = -kk / f * dzdy; vr[i] = kk / f * dzdx;
+    }
+    u.push(ur); v.push(vr);
+  }
+  return {level, scenario, seed, val, temp, u, v};
+}
+
+function bilinear(a, lon, lat) {
+  const x = lon - LON0, y = lat - LAT0;
+  if (x < 0 || y < 0 || x > NX - 1 || y > NY - 1) return NaN;
+  const i = Math.min(Math.floor(x), NX - 2), j = Math.min(Math.floor(y), NY - 2), fx = x - i, fy = y - j;
+  return a[j][i] * (1 - fx) * (1 - fy) + a[j][i + 1] * fx * (1 - fy) + a[j + 1][i] * (1 - fx) * fy + a[j + 1][i + 1] * fx * fy;
+}
+
+function makeStations(F) {
+  const R = rng(F.seed * 31 + 7), st = [];
+  for (let lo = LON0 + 2; lo < LON1 - 1; lo += 5.5)
+    for (let la = LAT0 + 2; la < LAT1 - 1; la += 4.4) {
+      if (R() < 0.12) continue;
+      const x = lo + R.u(-1.4, 1.4), y = la + R.u(-1.1, 1.1);
+      let u = bilinear(F.u, x, y), v = bilinear(F.v, x, y);
+      if (F.level === "surface") { const a = rad(20); [u, v] = [0.7 * (u * Math.cos(a) - v * Math.sin(a)), 0.7 * (u * Math.sin(a) + v * Math.cos(a))]; }
+      st.push({lon:x, lat:y, val:bilinear(F.val, x, y) + R.n(F.level === "surface" ? 0.3 : 0.5),
+               t: F.temp ? bilinear(F.temp, x, y) + R.n(0.3) : null, u, v});
+    }
+  return st;
+}
+
+// ---------------------------------------------------------------- drawing helpers
+const cv = document.getElementById("map"), ctx = cv.getContext("2d");
+const PADL = 50, PADB = 34, PADT = 8, PADR = 8;
+const PW = cv.width - PADL - PADR;
+const SX = PW / (LON1 - LON0), SY = SX / Math.cos(rad(45));
+const PH = (LAT1 - LAT0) * SY;
+cv.height = Math.round(PH + PADT + PADB);
+const X = lon => PADL + (lon - LON0) * SX, Y = lat => PADT + (LAT1 - lat) * SY;
+const LON = x => LON0 + (x - PADL) / SX, LAT = y => LAT1 - (y - PADT) / SY;
+
+function levelsIn(a, base, step) {
+  let mn = Infinity, mx = -Infinity;
+  for (const r of a) for (const z of r) { if (z < mn) mn = z; if (z > mx) mx = z; }
+  const out = []; for (let v = base + step * Math.ceil((mn - base) / step); v <= mx; v += step) out.push(+v.toFixed(2));
+  return out;
+}
+
+function contourSegs(a, L) {       // marching squares → list of [x1,y1,x2,y2] in lon/lat
+  const segs = [];
+  for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) {
+    const z = [a[j][i], a[j][i + 1], a[j + 1][i + 1], a[j + 1][i]];
+    const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+    const pts = [];
+    for (let e = 0; e < 4; e++) {
+      const z1 = z[e], z2 = z[(e + 1) % 4];
+      if ((z1 < L) !== (z2 < L)) {
+        const t = (L - z1) / (z2 - z1), p1 = p[e], p2 = p[(e + 1) % 4];
+        pts.push([LON0 + p1[0] + t * (p2[0] - p1[0]), LAT0 + p1[1] + t * (p2[1] - p1[1])]);
+      }
+    }
+    if (pts.length === 2) segs.push([...pts[0], ...pts[1]]);
+    else if (pts.length === 4) {
+      const c = (z[0] + z[1] + z[2] + z[3]) / 4;
+      if ((c < L) === (z[0] < L)) { segs.push([...pts[0], ...pts[1]], [...pts[2], ...pts[3]]); }
+      else { segs.push([...pts[0], ...pts[3]], [...pts[1], ...pts[2]]); }
+    }
+  }
+  return segs;
+}
+
+function drawContours(a, L, color, width, dash, label) {
+  const segs = contourSegs(a, L);
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+  ctx.beginPath();
+  for (const s of segs) { ctx.moveTo(X(s[0]), Y(s[1])); ctx.lineTo(X(s[2]), Y(s[3])); }
+  ctx.stroke(); ctx.setLineDash([]);
+  if (label && segs.length) {
+    ctx.font = "bold 11px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const every = Math.max(25, Math.floor(segs.length / 3));
+    for (let k = Math.floor(every / 2); k < segs.length; k += every) {
+      const s = segs[k], x = X((s[0] + s[2]) / 2), y = Y((s[1] + s[3]) / 2);
+      const w = ctx.measureText(label).width + 4;
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(x - w / 2, y - 7, w, 14);
+      ctx.fillStyle = color === "gold" ? "#a08000" : color; ctx.fillText(label, x, y);
+    }
+  }
+}
+
+function barb(x, y, u, v) {          // wind barb from the station, pointing upwind
+  const spd = Math.round(Math.hypot(u, v) * KT / 5) * 5;
+  if (spd < 3) { ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.stroke(); return; }
+  const len = 24, dx = -u / Math.hypot(u, v), dy = v / Math.hypot(u, v);
+  const ex = x + dx * len, ey = y + dy * len, px = -dy, py = dx;    // perpendicular
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey);
+  let s = spd, pos = 0;
+  const at = d => [ex - dx * d, ey - dy * d];
+  while (s >= 50) { const [a1, b1] = at(pos), [a2, b2] = at(pos + 6);
+    ctx.moveTo(a1, b1); ctx.lineTo(a1 + px * 10, b1 + py * 10); ctx.lineTo(a2, b2); pos += 7; s -= 50; }
+  while (s >= 10) { const [a1, b1] = at(pos); ctx.moveTo(a1, b1); ctx.lineTo(a1 + px * 10 + dx * 3, b1 + py * 10 + dy * 3); pos += 4; s -= 10; }
+  if (s >= 5) { if (pos === 0) pos = 4; const [a1, b1] = at(pos); ctx.moveTo(a1, b1); ctx.lineTo(a1 + px * 5 + dx * 1.5, b1 + py * 5 + dy * 1.5); }
+  ctx.stroke();
+}
+
+function extrema(a) {
+  const out = [], r = 4;
+  for (let j = r; j < NY - r; j++) for (let i = r; i < NX - r; i++) {
+    let mx = true, mn = true; const z = a[j][i];
+    for (let jj = j - r; jj <= j + r; jj++) for (let ii = i - r; ii <= i + r; ii++) {
+      if (a[jj][ii] > z) mx = false; if (a[jj][ii] < z) mn = false;
+    }
+    if (mx) out.push([LON0 + i, LAT0 + j, "H"]); if (mn) out.push([LON0 + i, LAT0 + j, "L"]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- state
+let F, ST, showAnswer = false, mode = "contour";
+let lines = {contour: [], isotherm: []};      // each: array of [lon,lat]
+let cur = null, taps = [], lastTap = 0;
+
+function render(forPrint) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  // frame and graticule
+  ctx.strokeStyle = "#e3e7ee"; ctx.lineWidth = 1; ctx.font = "11px Arial"; ctx.fillStyle = "#555";
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let lo = -20; lo <= 50; lo += 10) { ctx.beginPath(); ctx.moveTo(X(lo), Y(LAT0)); ctx.lineTo(X(lo), Y(LAT1)); ctx.stroke(); ctx.fillText(lo + "°", X(lo), Y(LAT0) + 6); }
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let la = 30; la <= 65; la += 5) { ctx.beginPath(); ctx.moveTo(X(LON0), Y(la)); ctx.lineTo(X(LON1), Y(la)); ctx.stroke(); ctx.fillText(la + "°N", X(LON0) - 6, Y(la)); }
+  const L = LEVELS[F.level];
+  if (showAnswer) {
+    if (F.level === "850") {                          // temperature advection shading
+      for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) {
+        const la = LAT0 + j, dx = RE * Math.cos(rad(la)) * rad(1), dy = RE * rad(1);
+        const adv = -(F.u[j][i] * (F.temp[j][i + 1] - F.temp[j][i - 1]) / (2 * dx) + F.v[j][i] * (F.temp[j + 1][i] - F.temp[j - 1][i]) / (2 * dy)) * 86400;
+        const m = Math.abs(adv); if (m < 1) continue;
+        const a = m < 4 ? 0.12 : m < 8 ? 0.22 : 0.33;
+        ctx.fillStyle = adv < 0 ? `rgba(44,111,187,${a})` : `rgba(192,57,43,${a})`;
+        ctx.fillRect(X(LON0 + i - 0.5), Y(la + 0.5), SX, SY);
+      }
+    }
+    if (F.level === "300") {                          // isotachs ≥ 60 kt
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const s = Math.hypot(F.u[j][i], F.v[j][i]) * KT; if (s < 60) continue;
+        const a = s < 80 ? 0.2 : s < 100 ? 0.35 : s < 120 ? 0.5 : 0.65;
+        ctx.fillStyle = `rgba(230,126,34,${a})`; ctx.fillRect(X(LON0 + i - 0.5), Y(LAT0 + j + 0.5), SX, SY);
+      }
+    }
+    for (const lv of levelsIn(F.val, L.base, L.step)) drawContours(F.val, lv, "#111", 2, null, String(lv));
+    if (F.temp) for (const t of levelsIn(F.temp, 0, 2.5)) {
+      const c = ISO_COL[String(t)];
+      drawContours(F.temp, t, c || "red", c ? 2.2 : 1.1, c ? null : [6, 4], String(t));
+    }
+    ctx.font = "bold 22px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const [lo, la, k] of extrema(F.val)) { ctx.fillStyle = k === "H" ? "blue" : "red"; ctx.fillText(k, X(lo), Y(la)); }
+  }
+  // stations
+  ctx.lineWidth = 1; ctx.strokeStyle = "#333"; ctx.font = "11px Arial"; ctx.textBaseline = "alphabetic";
+  for (const s of ST) {
+    const x = X(s.lon), y = Y(s.lat);
+    ctx.strokeStyle = "#333"; barb(x, y, s.u, s.v);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.textAlign = "left"; ctx.fillStyle = "#1f3a68";
+    const txt = F.level === "surface" ? String(Math.round(s.val * 10) % 1000).padStart(3, "0") : Math.round(s.val).toString();
+    ctx.fillText(txt, x + 5, y - 4);
+    if (s.t !== null) { ctx.textAlign = "right"; ctx.fillStyle = "#b03a2e"; ctx.fillText(Math.round(s.t).toString(), x - 5, y - 4); }
+  }
+  ctx.strokeStyle = "#333"; ctx.lineWidth = 1.2; ctx.strokeRect(X(LON0), Y(LAT1), PW, PH);
+  if (forPrint) return;
+  // user lines
+  const drawLine = (pts, iso) => { if (pts.length < 2) return;
+    ctx.strokeStyle = iso ? "#e0218a" : "#6a1b9a"; ctx.lineWidth = iso ? 2 : 2.6; ctx.setLineDash(iso ? [8, 5] : []);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Y(pts[0][1])); for (const p of pts.slice(1)) ctx.lineTo(X(p[0]), Y(p[1])); ctx.stroke(); ctx.setLineDash([]); };
+  for (const l of lines.contour) drawLine(l, false);
+  for (const l of lines.isotherm) drawLine(l, true);
+  if (cur) drawLine(cur, mode === "isotherm");
+  if (taps.length) { drawLine(taps, mode === "isotherm");
+    ctx.fillStyle = mode === "isotherm" ? "#e0218a" : "#6a1b9a";
+    for (const p of taps) { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 3.5, 0, 2 * Math.PI); ctx.fill(); } }
+}
+
+function setTask() {
+  const L = LEVELS[F.level];
+  let h = `<b>${L.title} – ${showAnswer ? "CEVAP ANAHTARI" : "ÇALIŞMA KÂĞIDI"}</b> (durum: ${document.getElementById("scenario").selectedOptions[0].text}, harita no ${F.seed})<br>${L.task}`;
+  if (F.temp) h += "<br>İzotermler 2,5 °C aralıkla: 0 ve −20 mavi, −25 yeşil, −30 sarı, −35 kahverengi, −40 siyah; diğerleri kırmızı kesikli.";
+  if (F.level === "surface") h += "<br>İstasyon basıncı kodlu: 124 = 1012,4 hPa; 978 = 997,8 hPa.";
+  if (showAnswer && F.level === "850") h += "<br>Gölgeleme: <span style='color:#2c6fbb'>mavi = soğuk adveksiyon</span>, <span style='color:#c0392b'>kırmızı = sıcak adveksiyon</span>.";
+  if (showAnswer && F.level === "300") h += "<br>Turuncu gölgeleme: jet (≥60 kt, 20 kt aralıkla koyulaşır).";
+  document.getElementById("task").innerHTML = h;
+}
+
+function newMap(keepSeed) {
+  const level = document.getElementById("level").value, sc = document.getElementById("scenario").value;
+  const seed = keepSeed ? F.seed : Math.floor(Math.random() * 100000);
+  F = makeField(level, sc, seed); ST = makeStations(F);
+  lines = {contour: [], isotherm: []}; taps = []; cur = null; showAnswer = false;
+  document.getElementById("answer").textContent = "Cevabı göster";
+  document.getElementById("result").innerHTML = "";
+  setMode("contour"); setTask(); render();
+}
+
+function setMode(m) {
+  if (m === "isotherm" && !F.temp) { document.getElementById("mode").textContent = "Yer haritasında izoterm yok – izobar çiz."; m = "contour"; }
+  else document.getElementById("mode").textContent = m === "contour" ? "Mod: kontur / izobar (senin çizgin mor)" : "Mod: izoterm (senin çizgin pembe kesikli)";
+  finishTaps(); mode = m;
+  document.getElementById("m_contour").classList.toggle("on", m === "contour");
+  document.getElementById("m_iso").classList.toggle("on", m === "isotherm");
+}
+
+// ---------------------------------------------------------------- pointer input
+function toLL(e) { const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+  return [LON(x), LAT(y)]; }
+function inside(p) { return p[0] >= LON0 && p[0] <= LON1 && p[1] >= LAT0 && p[1] <= LAT1; }
+let downAt = null;
+cv.addEventListener("pointerdown", e => { const p = toLL(e); if (!inside(p)) return;
+  cv.setPointerCapture(e.pointerId); downAt = p; cur = [p]; e.preventDefault(); });
+cv.addEventListener("pointermove", e => { if (!cur) return; const p = toLL(e); if (!inside(p)) return;
+  const q = cur[cur.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.15) { cur.push(p); render(); } });
+cv.addEventListener("pointerup", e => { if (!cur) return;
+  const p = toLL(e), moved = Math.hypot(p[0] - downAt[0], p[1] - downAt[1]);
+  if (cur.length >= 4 && moved > 0.8) { lines[mode].push(smooth(cur)); }
+  else {                                                       // a tap → add a point
+    const now = Date.now();
+    if (now - lastTap < 350 && taps.length >= 2) { finishTaps(); }
+    else taps.push(downAt);
+    lastTap = now;
+  }
+  cur = null; render(); });
+function smooth(pts) { if (pts.length < 6) return pts; const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) out.push([(pts[i - 1][0] + pts[i][0] + pts[i + 1][0]) / 3, (pts[i - 1][1] + pts[i][1] + pts[i + 1][1]) / 3]);
+  out.push(pts[pts.length - 1]); return out; }
+function finishTaps() { if (taps.length >= 2) lines[mode].push(taps.slice()); taps = []; if (F) render(); }
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter") finishTaps();
+  if (e.key === "Escape") { taps = []; render(); }
+  if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey)) undo();
+});
+function undo() { if (taps.length) taps.pop(); else lines[mode].pop(); render(); }
+
+// ---------------------------------------------------------------- scoring
+function densify(pts) { const out = [];
+  for (let i = 0; i < pts.length - 1; i++) for (let t = 0; t < 1; t += 0.1) out.push([pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1])]);
+  out.push(pts[pts.length - 1]); return out; }
+function score(iso) {
+  const arr = iso ? F.temp : F.val, base = iso ? 0 : LEVELS[F.level].base, step = iso ? 2.5 : LEVELS[F.level].step;
+  const unit = iso ? "°C" : LEVELS[F.level].unit, res = [];
+  for (const l of lines[iso ? "isotherm" : "contour"]) {
+    const vals = densify(l).map(p => bilinear(arr, p[0], p[1])).filter(v => !isNaN(v));
+    if (!vals.length) continue;
+    const med = vals.slice().sort((a, b) => a - b)[Math.floor(vals.length / 2)];
+    const lv = +(base + step * Math.round((med - base) / step)).toFixed(2);
+    const err = vals.reduce((s, v) => s + Math.abs(v - lv), 0) / vals.length;
+    const r = err / step;
+    res.push({lv, err, grade: r < 0.25 ? "good" : r < 0.5 ? "ok" : "poor"});
+  }
+  const present = levelsIn(arr, base, step), drawn = new Set(res.map(r => r.lv));
+  const missing = present.filter(v => !drawn.has(v));
+  const pts = res.reduce((s, r) => s + (r.grade === "good" ? 1 : r.grade === "ok" ? 0.5 : 0), 0);
+  const sc = Math.round(100 * pts / Math.max(present.length, res.length, 1));
+  const tr = {good:"iyi", ok:"orta", poor:"zayıf"};
+  let h = `<b>${iso ? "İzotermler" : "Konturlar"}: ${sc}/100</b>\n`;
+  for (const r of res.sort((a, b) => a.lv - b.lv)) h += `<span class="${r.grade}">${r.lv} ${unit}: ortalama hata ${r.err.toFixed(1)} → ${tr[r.grade]}</span>\n`;
+  if (missing.length) h += `Henüz çizilmeyen: ${missing.join(", ")}\n`;
+  return h;
+}
+
+// ---------------------------------------------------------------- buttons
+const $ = id => document.getElementById(id);
+$("newmap").onclick = () => newMap(false);
+$("level").onchange = () => newMap(false);
+$("scenario").onchange = () => newMap(false);
+$("m_contour").onclick = () => setMode("contour");
+$("m_iso").onclick = () => setMode("isotherm");
+$("finish").onclick = finishTaps;
+$("undo").onclick = undo;
+$("clear").onclick = () => { lines = {contour: [], isotherm: []}; taps = []; render(); };
+$("check").onclick = () => { finishTaps();
+  let h = lines.contour.length ? score(false) : "";
+  if (lines.isotherm.length) h += "\n" + score(true);
+  $("result").innerHTML = h || "Önce birkaç çizgi çiz.";
+  if (h) $("result").innerHTML += "\n<span class='hint'>iyi: hata < aralığın ¼'ü · orta: < ½'si</span>"; };
+$("answer").onclick = () => { showAnswer = !showAnswer; $("answer").textContent = showAnswer ? "Cevabı gizle" : "Cevabı göster"; setTask(); render(); };
+function doPrint(ans) { const keep = showAnswer; showAnswer = ans; setTask(); render(true);
+  setTimeout(() => { try { window.print(); } catch (e) {} showAnswer = keep; setTask(); render(); }, 50); }
+$("printws").onclick = () => doPrint(false);
+$("printans").onclick = () => doPrint(true);
+
+newMap(false);
+</script>
+</body>
+</html>
