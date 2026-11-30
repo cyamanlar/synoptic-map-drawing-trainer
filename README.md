@@ -1,19 +1,30 @@
-# 🗺️ Synoptic Map Drawing Trainer
+# 🌦️ Weather Forecast Tutor (Synoptic Map Drawing Trainer)
 
-Practise hand analysis of weather charts – isobars, height contours and isotherms – with the
-conventions used in synoptic meteorology courses (İTÜ MTO302E). The app makes a realistic station
-map, you draw the lines, and it **scores your analysis and shows the correct answer**.
-It also prints worksheets with answer keys, so you can practise **with pencil on paper** exactly as in the exam.
+**▶ Live app: https://cyamanlar.github.io/synoptic-map-drawing-trainer/web/** (no install, runs in the browser)
+
+A step-by-step tutor for hand analysis of weather charts, built for synoptic meteorology courses
+(İTÜ MTO302E / MTO344E). It generates realistic station maps, lets you draw the analysis, **finds your
+mistakes and explains how to fix them**, and prints worksheets with answer keys for practice
+**with pencil on paper**, as in the exam.
 
 | Worksheet (what you get) | Answer key (what you check against) |
 |---|---|
 | ![worksheet](figures/worksheet_500.png) | ![answer](figures/answer_500.png) |
 
-## ▶️ Browser version (no install – recommended)
-Open **`web/index.html`** in Chrome / Edge, or use the live page on GitHub Pages
-(`https://cyamanlar.github.io/synoptic-map-drawing-trainer/web/` after enabling Pages).
-Drag to draw, or – on a touchpad – click points along the line and press **Çizgiyi bitir** / Enter.
-Buttons: new map, contour/isotherm mode, check (score), show answer, print worksheet / answer key.
+## What is in the browser app (`web/index.html`)
+
+| Tab | What you do |
+|---|---|
+| 1 · Learn | Tip cards: surface-chart drawing order, weather ahead of/behind cold and warm fronts, convergence/divergence, air masses, troughs/ridges, cut-off lows, omega blocks, advection, jet, isopleth rules, Turkish snow/frost/gale thresholds (MGM) |
+| 2 · Station model | Decode pressure code, wind barb, T, Td, cloud cover and tendency; instant feedback |
+| 3 · Interpolation | Click where a line crosses between two stations; shows the calculation |
+| 4 · Map workshop | Surface, 850, 700, 500 and 300 hPa charts, each with its own tips. Tools: isobar/contour, isotherm (auto course colours), free pen (colour, solid/dashed/dotted), cold/warm/occluded/stationary fronts with symbols, trough, ridge, jet axis, H/L, CAA/WAA, jet core. Step-by-step guide per chart, hint layers, numbered mistakes on the map (wrong value, crossing lines, lines ending inside the map, front too far back/ahead, symbols on the wrong side, missed H/L, wrong advection sign…). Upload your own blank map to draw on it. |
+| 5 · Quiz | 43 multiple-choice questions with explanations, by topic |
+| 6 · Glossary | Abbreviations and terms with definitions and Turkish equivalents |
+
+The surface charts contain a synthetic frontal cyclone (open wave, occluded, or long cold front) with
+consistent pressure kinks, temperature contrast, wind shift, pressure tendency, cloud and present
+weather, so fronts can be located from the station data exactly as on a real chart.
 
 ## Conventions built in
 

@@ -1,490 +1,1389 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sinoptik Harita Çizim Alıştırması</title>
+<title>Weather Forecast Tutor</title>
 <style>
-  :root { --ink:#1a1a1a; --navy:#1f3a68; --muted:#5f6b76; --line:#d5dbe3; --bg:#f6f8fb; }
+  :root { --ink:#1b1f24; --navy:#173a6a; --muted:#5d6874; --line:#d6dce4; --bg:#f4f6f9; --ok:#1e8449; --mid:#b9770e; --bad:#c0392b; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:14px 22px 8px; }
-  header h1 { margin:0; font-size:20px; color:var(--navy); }
-  header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
-  main { display:flex; gap:18px; padding:8px 22px 22px; align-items:flex-start; flex-wrap:wrap; }
-  #mapwrap { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; flex:1 1 760px; min-width:320px; }
-  #task { font-size:13px; color:var(--muted); margin:2px 4px 8px; line-height:1.45; }
-  #task b { color:var(--ink); }
-  canvas { width:100%; height:auto; display:block; touch-action:none; cursor:crosshair; }
-  aside { flex:0 1 330px; min-width:280px; display:flex; flex-direction:column; gap:12px; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:12px 20px 0; background:#fff; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:19px; color:var(--navy); }
+  header p { margin:3px 0 8px; color:var(--muted); font-size:13px; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; }
+  nav button { border:1px solid var(--line); border-bottom:none; border-radius:8px 8px 0 0; background:#eef2f7; padding:8px 14px; font-size:14px; cursor:pointer; }
+  nav button.on { background:var(--bg); color:var(--navy); font-weight:600; position:relative; top:1px; }
+  .tab { display:none; padding:14px 20px 30px; }
+  .tab.on { display:block; }
   .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-  .card h2 { font-size:14px; margin:0 0 8px; color:var(--navy); }
-  label { font-size:13px; display:block; margin:6px 0 2px; color:var(--muted); }
-  select, button { font: inherit; font-size:13px; }
-  select { width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
-  .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
-  button { padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  .card h2 { font-size:15px; margin:0 0 8px; color:var(--navy); }
+  .card h3 { font-size:14px; margin:10px 0 4px; color:var(--navy); }
+  button { font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
   button:hover { background:#eef2f8; }
   button.primary { background:var(--navy); color:#fff; border-color:var(--navy); }
-  button.primary:hover { background:#2b4c86; }
-  button.on { background:#ffe9e6; border-color:#c0392b; color:#c0392b; }
-  #mode { font-size:13px; font-weight:600; margin-top:6px; }
-  #result { font-size:13px; white-space:pre-line; line-height:1.5; }
-  .good { color:#1e8449; } .ok { color:#b9770e; } .poor { color:#c0392b; }
-  .hint { font-size:12px; color:var(--muted); line-height:1.5; }
-  .legend span { display:inline-block; width:22px; height:3px; vertical-align:middle; margin-right:4px; }
+  button.primary:hover { background:#24508f; }
+  select, input[type=number], input[type=text], input[type=search] { font:inherit; font-size:13px; padding:5px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  label { font-size:13px; color:var(--muted); }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
+  .hint, .small { font-size:12px; color:var(--muted); line-height:1.5; }
+  .good { color:var(--ok); } .okc { color:var(--mid); } .bad { color:var(--bad); }
+  .learn { display:grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap:12px; }
+  details.card { padding:0; }
+  details.card > summary { cursor:pointer; padding:11px 14px; font-weight:600; color:var(--navy); list-style:none; }
+  details.card > summary::before { content:"▸ "; }
+  details.card[open] > summary::before { content:"▾ "; }
+  details.card > div { padding:0 14px 12px; font-size:13.5px; line-height:1.55; }
+  table.t { border-collapse:collapse; width:100%; font-size:12.5px; margin:6px 0; }
+  table.t th, table.t td { border:1px solid var(--line); padding:4px 6px; vertical-align:top; text-align:left; }
+  table.t th { background:#f0f4f9; }
+  .tip { background:#fff7e0; border-left:4px solid #e0a800; padding:6px 9px; margin:8px 0; font-size:13px; border-radius:4px; }
+  .src { font-size:11.5px; color:var(--muted); margin-top:8px; }
+  .tr { color:#7b2fa8; font-style:italic; }
+  kbd { border:1px solid #bbb; border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:12px; background:#fafafa; }
+  #ws { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  #mapcol { flex:1 1 760px; min-width:320px; }
+  #levelbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  #levelbar button { padding:9px 14px; font-size:14px; font-weight:600; border-radius:8px; background:#fff; }
+  #levelbar button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  #levelinfo { margin-bottom:8px; }
+  #levelinfo .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:8px 14px; font-size:13px; line-height:1.5; }
+  #levelinfo .grid h4 { margin:4px 0 2px; font-size:13px; color:var(--navy); }
+  #levelinfo ul { margin:0; padding-left:18px; }
+  #toolbar { background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px; display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+  #toolbar .grp { display:flex; gap:4px; flex-wrap:wrap; padding-right:8px; margin-right:4px; border-right:1px solid var(--line); align-items:center; }
+  #toolbar .grp:last-child { border-right:none; }
+  #toolbar button { padding:5px 8px; display:flex; align-items:center; gap:5px; }
+  #toolbar button.on { background:#fde8e4; border-color:#c0392b; color:#8e1f13; font-weight:600; }
+  #toolbar canvas.ic { width:30px; height:16px; }
+  #mapbox { background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px; }
+  #task { font-size:13px; color:var(--muted); margin:2px 4px 6px; line-height:1.45; }
+  #task b { color:var(--ink); }
+  #map { width:100%; height:auto; display:block; touch-action:none; cursor:crosshair; }
+  #side { flex:0 1 360px; min-width:290px; display:flex; flex-direction:column; gap:10px; }
+  .steps { padding:0; margin:0; list-style:none; }
+  .steps li { border:1px solid var(--line); border-radius:8px; padding:7px 9px; margin-bottom:6px; font-size:13px; cursor:pointer; }
+  .steps li .h { font-weight:600; }
+  .steps li .b { display:none; margin-top:5px; line-height:1.5; }
+  .steps li.cur { border-color:var(--navy); background:#f3f7fd; }
+  .steps li.cur .b { display:block; }
+  .steps li.done .h::after { content:" ✓"; color:var(--ok); }
+  #result { font-size:13px; line-height:1.5; }
+  #result ol { padding-left:20px; margin:4px 0; }
+  .sw { display:inline-block; width:24px; height:4px; vertical-align:middle; margin-right:4px; }
+  .drill { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; }
+  .drill canvas { background:#fff; border:1px solid var(--line); border-radius:10px; max-width:100%; }
+  .fields { display:grid; grid-template-columns: 170px 110px 1fr; gap:6px 8px; align-items:center; font-size:13px; }
+  #qbox .opt { display:block; width:100%; text-align:left; margin:5px 0; padding:8px 10px; }
+  #qbox .opt.right { background:#e6f4ea; border-color:var(--ok); }
+  #qbox .opt.wrong { background:#fdecea; border-color:var(--bad); }
+  #gloss table { border-collapse:collapse; width:100%; font-size:13px; background:#fff; }
+  #gloss th, #gloss td { border:1px solid var(--line); padding:6px 8px; vertical-align:top; text-align:left; }
+  #gloss th { background:#eef2f7; position:sticky; top:0; }
+  #gloss td:first-child { font-weight:700; color:var(--navy); white-space:nowrap; }
   @media print {
-    header, aside, #task .noprint { display:none !important; }
-    body { background:#fff; }
-    main { padding:0; }
-    #mapwrap { border:none; padding:0; }
+    header, nav, #side, #toolbar, #levelbar, #levelinfo { display:none !important; }
+    body { background:#fff; } .tab { padding:0; } #mapbox { border:none; padding:0; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>Sinoptik Harita Çizim Alıştırması · Synoptic Map Drawing Trainer</h1>
-  <p>İstasyon değerlerine bakarak izobar / kontur ve izotermleri çiz, puanını gör, doğru analizle karşılaştır. Ders kuralları (MTO302E) uygulanır.</p>
+  <h1>Weather Forecast Tutor</h1>
+  <p>Learn step by step → decode the station model → interpolate → draw a standard synoptic chart (isobars, isotherms, fronts, H/L) → see your mistakes → get ready for the exam.</p>
+  <nav id="tabs">
+    <button data-t="learn" class="on">1 · Learn (tips)</button>
+    <button data-t="station">2 · Station model</button>
+    <button data-t="interp">3 · Interpolation</button>
+    <button data-t="ws">4 · Map workshop</button>
+    <button data-t="quiz">5 · Quiz</button>
+    <button data-t="gloss">6 · Glossary</button>
+  </nav>
 </header>
-<main>
-  <section id="mapwrap">
-    <div id="task"></div>
-    <canvas id="map" width="1100" height="880"></canvas>
-  </section>
-  <aside>
+
+<!-- ============================================================ LEARN -->
+<section class="tab on" id="t-learn">
+<div class="tip" style="margin-top:0">Click a card to open it. Most asked: <b>surface chart drawing order</b>, <b>ahead of / behind a cold front</b>, <b>convergence/divergence</b>, <b>air masses</b>, <b>omega block</b>. Each card lists its sources. Abbreviations (with Turkish terms) are in the <b>Glossary</b> tab.</div>
+<div class="learn">
+
+<details class="card" open><summary>Surface chart: what do I draw, and in which order?</summary><div>
+<ol>
+<li><b>Read the chart</b> (2 min): date/time, level, station model. Decode a few station pressures (<i>087 → 1008.7 hPa</i>, <i>965 → 996.5 hPa</i>).</li>
+<li><b>Find the extremes</b>: lightly circle the groups of highest and lowest pressure → approximate <b>H</b> and <b>L</b>. The wind helps: in the Northern Hemisphere air turns <i>anticlockwise</i> around a low, clockwise around a high.</li>
+<li><b>Base isobar</b>: 1000 hPa (or the multiple of 4 nearest to it that occurs on the chart). Pencil, <b>lightly</b>.</li>
+<li><b>Other isobars</b>: every 4 hPa (…996, 1000, 1004, 1008…), working outward from the base. Use <b>linear interpolation</b> between stations.</li>
+<li><b>Find the fronts</b>: four signs together → <b>jump in temperature/dew point</b>, <b>wind shift</b>, <b>kink (V-shaped trough) in the isobars</b>, <b>change of sign of the pressure tendency</b>. Draw the front on the <b>warm-side leading edge</b> of the temperature gradient.</li>
+<li><b>Front symbols</b> point in the direction of motion: cold = blue triangles, warm = red semicircles, occlusion = purple (both, alternating), stationary = red and blue on opposite sides. A surface trough is a plain black line.</li>
+<li><b>Label the centres</b>: H/L with the central value (e.g. <b>L 984</b>). Write the values at the ends of the isobars.</li>
+<li><b>Check</b>: any crossing, branching, or lines ending inside the map? Tight isobars = strong wind. Do the winds fit the isobars (over land ~30° across them toward low pressure)?</li>
+</ol>
+<div class="tip"><b>Meaning:</b> isobars show the wind (direction: parallel to the isobars with low pressure on the left – Buys-Ballot; speed: the tighter the spacing, the stronger). L = rising air, cloud, rain; H = sinking air, settled/stable weather, fog and inversions in winter. Fronts are the bands of bad weather.</div>
+<div class="tip"><b>Storm rule (MGM, Turkish State Met. Service):</b> at least 4 isobars (≈16 hPa) within 500–700 km → gale. Lodos (SW gale): a low of ≤1008 hPa coming from the central Mediterranean, tendency −3/−4 hPa per 3 h. Poyraz (NE gale): ~1036 hPa high over the Balkans + 1008–1012 hPa low over the eastern Mediterranean.</div>
+<div class="src">Sources: MTO344E CD – Haby, "The Surface Chart"; "Rules of Isoplething"; MGM Analysis and Forecasting Course Notes; RMetS "How to interpret a weather chart"; WMO DPFS Manual (4 hPa isobars, 1000 hPa always included).</div>
+</div></details>
+
+<details class="card" open><summary>Cold front: ahead – passage – behind (exam table)</summary><div>
+<table class="t"><tr><th></th><th>Ahead</th><th>During passage</th><th>Behind</th></tr>
+<tr><th>Pressure</th><td>falling steadily</td><td>minimum, then <b>sharp rise</b></td><td>rising steadily</td></tr>
+<tr><th>Wind</th><td>S–SW</td><td>gusty, veering</td><td>W–NW</td></tr>
+<tr><th>Temperature</th><td>mild</td><td><b>sudden drop</b></td><td>continued cooling (cold advection)</td></tr>
+<tr><th>Dew point</th><td>high (moist)</td><td>sharp drop</td><td>low (dry)</td></tr>
+<tr><th>Clouds</th><td>Ci, Cs → Cb approaching</td><td>Cb (thunder)</td><td>Cu, clearing</td></tr>
+<tr><th>Precipitation</th><td>short showers (squall line)</td><td>heavy showers, possible hail</td><td>showers, then clear</td></tr>
+<tr><th>Visibility</th><td>moderate–good (haze)</td><td>poor in rain</td><td>very good</td></tr></table>
+<p>Steep slope (~1:50), fast moving; precipitation in a narrow, convective band. A fast cold front may have a <b>squall line</b> ahead of it. Most cold fronts are <b>katafronts</b>: sinking air behind them brings clearing.</p>
+<h3>Warm front</h3>
+<table class="t"><tr><th></th><th>Ahead</th><th>During passage</th><th>Behind (warm sector)</th></tr>
+<tr><th>Pressure</th><td>falling steadily</td><td>fall stops</td><td>little change</td></tr>
+<tr><th>Wind</th><td>S–SE</td><td>variable, veering</td><td>S–SW</td></tr>
+<tr><th>Temperature</th><td>cool, slowly rising</td><td>rises</td><td>mild</td></tr>
+<tr><th>Clouds</th><td>Ci → Cs → As → Ns → St (lowering in sequence)</td><td>St, fog</td><td>clear/Sc</td></tr>
+<tr><th>Precipitation</th><td><b>continuous light–moderate rain/snow over a wide area</b></td><td>drizzle</td><td>usually none</td></tr></table>
+<p>Very shallow slope (~1:150–1:300); precipitation up to ~300 km ahead of the surface front. <b>Occlusion</b>: the cold front catches up with the warm front; weather ahead is like a warm front, behind like a cold front.</p>
+<div class="tip">Memory rule: <b>"Warm front = steady and widespread; cold front = short and violent."</b> At a frontal passage the wind always <b>veers</b> (turns clockwise) in the Northern Hemisphere.</div>
+<div class="src">Sources: MTO344E CD – "Chapter 13 Air Masses and Fronts" (ReadingHavaKutCepheler); Penn State "Types of Fronts" (ReadingFrontTypes); Haby "Locating a Frontal Boundary"; RMetS "How to interpret a weather chart".</div>
+</div></details>
+
+<details class="card"><summary>How do I locate a front on the chart? (most common mistakes)</summary><div>
+<ol><li><b>Wind shift</b> (most reliable): sudden change from SW to NW.</li>
+<li><b>Temperature gradient</b>: the front lies on the <b>warm edge</b> of the gradient zone; the gradient itself lies <i>behind it / on its cold side</i>.</li>
+<li><b>Pressure trough</b>: isobars kink into a V at the front, the point of the V toward high pressure.</li>
+<li><b>Tendency</b>: falling ahead, rising behind.</li>
+<li>Dew point, cloud and precipitation pattern.</li></ol>
+<p><b>Common mistakes:</b> drawing the front in the middle of the gradient instead of its leading edge; mistaking topographic wind shifts for a front; treating mesoscale boundaries (outflow) as synoptic fronts; a "stationary" front that moves on successive charts.</p>
+<div class="tip">Front at 850 hPa: the warm edge of the band where isotherms crowd together; it must be consistent with the surface front (a cold front slopes back toward the cold side with height).</div>
+<div class="src">Sources: Haby, "Locating a Frontal Boundary" and the "Surface & 850 mb Frontal Analysis" lab (MTO344E CD).</div>
+</div></details>
+
+<details class="card"><summary>Convergence / divergence – the essentials</summary><div>
+<p><b>Divergence</b> (Div<sub>H</sub> &gt; 0): air spreads out of a region. <b>Convergence</b> (Div<sub>H</sub> &lt; 0): air piles up. Units s⁻¹, magnitude ~10⁻⁵ s⁻¹.</p>
+<p><b>Continuity:</b> convergence at the surface → air must go up → <b>ascent, cloud, rain</b>. Divergence at the surface → subsidence → clear weather. (Toll-booth analogy: slowing wind = piling up.)</p>
+<p><b>Dines compensation:</b> low pressure = convergence below + divergence aloft (≈300 hPa); high pressure = divergence below + convergence aloft. In between is the <b>level of non-divergence</b> (~500–600 hPa).</p>
+<p><b>A surface low deepens</b> ⇔ upper-level divergence &gt; low-level convergence (mass leaves the column → surface pressure falls).</p>
+<p><b>Where is divergence aloft?</b> (1) <b>ahead of (east of)</b> a 500 hPa trough, between the trough and the downstream ridge (PVA region); (2) the <b>right-entrance</b> and <b>left-exit</b> regions of a jet streak; (3) diffluent flow.</p>
+<p><b>The geostrophic wind produces no divergence</b> (zero if f is constant); divergence comes from the ageostrophic part. Speed divergence (wind accelerates) and directional divergence (streamlines spread = diffluence) are different and can cancel each other.</p>
+<div class="tip">Short rule: <b>"Convergence below + divergence aloft = bad weather; divergence below + convergence aloft = fair weather."</b></div>
+<div class="src">Sources: MTO344E CD – "Divergence and Kinematic Vertical Motion" (DIVUYG_Turkish), Haby "Dines Rules", Haby "The Surface Chart".</div>
+</div></details>
+
+<details class="card"><summary>Air masses: cold and warm masses, Turkey</summary><div>
+<table class="t"><tr><th></th><th>Continental (c) – dry</th><th>Maritime (m) – moist</th></tr>
+<tr><th>Polar (P)</th><td><b>cP</b>: cold, dry, stable (Siberia/E. Europe → Poyraz and hard frost in winter)</td><td><b>mP</b>: cool, moist, unstable (Atlantic → via the Balkans; rain/snow showers)</td></tr>
+<tr><th>Tropical (T)</th><td><b>cT</b>: hot, dry (Sahara; dust transport, heat waves)</td><td><b>mT</b>: warm, moist (Mediterranean/Atlantic; warm sector, drizzle, fog)</td></tr></table>
+<p><b>k / w suffix:</b> <b>k</b> if the mass is colder than the surface it moves over (heated from below → unstable, Cu, showers, good visibility); <b>w</b> if warmer (cooled from below → stable, St, fog, haze).</p>
+<p><b>On the chart:</b> 850 hPa temperature and the 1000–500 hPa thickness show the air mass; low thickness = cold mass. A cold-core low <b>strengthens</b> with height; a warm-core high (subtropical) strengthens with height; a cold-core high (Siberian) is shallow and weakens with height.</p>
+<div class="src">Sources: "Chapter 13 Air Masses and Fronts" (MTO344E CD); SM1-H9 air masses note; MGM course notes.</div>
+</div></details>
+
+<details class="card"><summary>Troughs, ridges, cut-off lows, omega block</summary><div>
+<p><b>Trough axis:</b> join the points of maximum cyclonic curvature of the contours (where a contour dips furthest south). <b>Ridge axis:</b> points of maximum anticyclonic curvature.</p>
+<p><b>Tilt:</b> positive tilt (SW–NE) = weaker/progressive; <b>negative tilt (NW–SE) = maturing system, strong differential advection, risk of severe weather.</b></p>
+<p><b>Ahead of the trough</b> (east): PVA → ascent, cloud, rain. <b>Behind it</b>: NVA, cold advection → subsidence, clearing. Surface lows move at roughly <b>half</b> the speed of the 500 hPa flow.</p>
+<p><b>Cut-off low</b> (German <i>Kaltlufttropfen</i>, "cold drop"): a closed cold low detached from the main westerlies; slow or stationary, days of unstable rain. An upstream trough approaching within ~2200 km sets it moving again ("kicker").</p>
+<p><b>Blocking</b> (persists 5+ days): <b>Omega (Ω)</b> – a ridge shaped like the letter Ω with a low on each side; <b>Rex/dipole</b> – a high poleward of a low; broad high. The flow splits, systems stall → long drought/heat in one place, long rain next to it.</p>
+<div class="tip">On 500 hPa first see the wave: "How many troughs and ridges, where are they moving, how are they tilted?" An asymmetric trough moves toward the side with the stronger flow.</div>
+<div class="src">Sources: Grotjahn, "A Notebook on Forecasting the Weather" (500 mb section); Haby "What is a negatively tilted trough" (MTO344E CD); MGM course notes.</div>
+</div></details>
+
+<details class="card"><summary>Advection (850 hPa) and the jet (300 hPa)</summary><div>
+<p><b>Temperature advection:</b> exists where the wind (contours) crosses the isotherms. Wind blowing from cold toward warm → <b>cold advection (CAA)</b>; the opposite → <b>warm advection (WAA)</b>. Strength = wind speed × isotherm packing × crossing angle (largest at 90°). Small <b>boxes</b> formed by contours and isotherms = strong advection. Parallel = no advection (barotropic).</p>
+<p>WAA → ascent, cloud/rain, ridge builds; CAA → subsidence, trough deepens. Wind <b>veering with height = WAA</b>, backing = CAA.</p>
+<p><b>Jet:</b> the band at 300 hPa where contours are tightest. Isotachs <b>from 60 kt every 20 kt</b> (60, 80, 100…). Jet axis = arrow along the maximum speed. <b>Right entrance and left exit</b> of a jet streak = divergence → ascent.</p>
+<p><b>Snow thresholds (MGM):</b> cold-front snow – 850 hPa 0 °C inland, ≤ −7 °C on the coasts; 500 hPa −27.5 °C inland, ≤ −35 °C on the north coast. Mediterranean warm-front snow – 850 hPa &lt; −3/−5 °C, 500 hPa −22.5/−25 °C. Frost: 850 hPa −3 °C → light frost inland; −6/−7 °C on the coast. 1000–500 hPa thickness 540 dam ≈ rain/snow line.</p>
+<div class="src">Sources: MGM Analysis and Forecasting Course Notes; Grotjahn notebook; course assignment rules (MTO302E).</div>
+</div></details>
+
+<details class="card"><summary>Golden rules of isopleths (isobars, contours, isotherms)</summary><div>
+<ol><li>They either close or end at the map edge; <b>they never stop inside the map</b>.</li>
+<li><b>They never cross or branch.</b></li>
+<li>They separate higher from lower values: one side always higher, the other always lower. (Tip: walk along the line keeping <b>higher values on your right</b>.)</li>
+<li>No wiggles smaller than the station spacing; never violate a data point.</li>
+<li>Spacing reflects the gradient; start from a standard value and use a fixed interval (1000 hPa always included).</li>
+<li>Label closed lines H/L, write values at line ends; title and time.</li>
+<li>Sketch lightly in pencil, darken when sure; keep a good eraser.</li>
+<li>Start with the line that best explains the situation (often the base value) and draw the others from it.</li></ol>
+<p><b>Why couldn't you draw isotherms in colour?</b> In the old version the isotherm pen was fixed pink. Now, a line drawn with the <b>Isotherm</b> tool in the workshop automatically takes the <b>course colour</b> for its value (0 and −20 blue, −25 green, −30 yellow, −35 brown, −40 black; others red dashed). Untick "auto colour" to choose your own pen colour and solid/dashed style.</p>
+<div class="src">Sources: "Rules of Isoplething", "Scalar Analysis / Isopleths" (MTO344E CD 3Conturing&amp;WeatherMapAnalysis).</div>
+</div></details>
+
+<details class="card"><summary>Levels: what they show, assignment rules</summary><div>
+<table class="t"><tr><th>Level</th><th>~Height</th><th>Base / interval</th><th>Analysis</th><th>Used for</th></tr>
+<tr><td>Surface (MSLP)</td><td>0</td><td>1000 / 4 hPa</td><td>H/L, fronts</td><td>wind, fronts, daily weather</td></tr>
+<tr><td>850 hPa</td><td>~1.5 km</td><td>150 / 3 gpdm</td><td>advection</td><td>air mass, snow/frost thresholds, fronts</td></tr>
+<tr><td>700 hPa</td><td>~3 km</td><td>300 / 6 gpdm</td><td>ridge/trough</td><td>moisture, steering flow, precipitation</td></tr>
+<tr><td>500 hPa</td><td>~5.5 km</td><td>552 / 6 gpdm</td><td>ridge/trough</td><td>wave pattern, PVA/NVA, blocking</td></tr>
+<tr><td>300 hPa</td><td>~9 km</td><td>900 / 6 gpdm</td><td>jet</td><td>jet streak, upper divergence</td></tr></table>
+<p>Isotherms every 2.5 °C; colours: 0 and −20 blue, −25 green, −30 yellow, −35 brown, −40 black.</p>
+<p><b>Four questions before any chart</b> (Grotjahn): Why am I looking at this chart? Which features should I note? Which aspects of them matter? What do they signify?</p>
+</div></details>
+
+</div>
+</section>
+
+<!-- ============================================================ STATION -->
+<section class="tab" id="t-station">
+<div class="drill">
+  <div><canvas id="stc" width="420" height="330"></canvas>
+    <div class="row"><button class="primary" id="st_new">New station</button><button id="st_show">Show answer</button></div></div>
+  <div class="card" style="flex:1 1 420px">
+    <h2>Decode the station model (WMO layout)</h2>
+    <div class="fields">
+      <span>Mean sea-level pressure</span><input type="number" step="0.1" id="f_p"><span class="small" id="r_p"></span>
+      <span>Wind direction (from)</span><input type="number" step="10" id="f_dd"><span class="small" id="r_dd"></span>
+      <span>Wind speed</span><input type="number" step="5" id="f_ff"><span class="small" id="r_ff"></span>
+      <span>Temperature</span><input type="number" step="1" id="f_t"><span class="small" id="r_t"></span>
+      <span>Dew point</span><input type="number" step="1" id="f_td"><span class="small" id="r_td"></span>
+      <span>Cloud cover</span><input type="number" step="1" id="f_n"><span class="small" id="r_n"></span>
+      <span>3-hour tendency</span><input type="number" step="0.1" id="f_a"><span class="small" id="r_a"></span>
+    </div>
+    <div class="row"><button class="primary" id="st_check">Check</button><span id="st_score" class="small"></span></div>
+    <div class="tip"><b>Pressure code:</b> last three digits, in tenths of hPa. If the code is <b>&lt; 500</b> put <b>10</b> in front, if <b>≥ 500</b> put <b>9</b>: 124 → 1012.4; 965 → 996.5.<br>
+    <b>Wind barb:</b> the shaft points to where the wind comes <b>from</b>. Half barb 5 kt, full barb 10 kt, pennant (triangle) 50 kt. In the Northern Hemisphere the barbs sit on the low-pressure side.<br>
+    <b>Cloud circle:</b> fraction filled = oktas (8 = overcast). Small <b>T − Td</b> means near saturation (fog risk on a clear, calm night).<br>
+    <b>Tendency:</b> −15 = fell 1.5 hPa in the last 3 hours (low/front approaching).</div>
+    <div class="src">Sources: WMO Guide to Surface Weather Observations; MetLink "Understanding weather charts"; MTO344E CD 2StationModels&amp;ObservationCodes.</div>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ INTERP -->
+<section class="tab" id="t-interp">
+<div class="drill">
+  <div><canvas id="ipc" width="700" height="260"></canvas>
+    <div class="row"><button class="primary" id="ip_new">New question</button><span id="ip_streak" class="small"></span></div></div>
+  <div class="card" style="flex:1 1 320px">
+    <h2>Where does the line cross between two stations?</h2>
+    <div id="ip_q" style="font-size:14px"></div>
+    <div id="ip_r" style="font-size:13px;margin-top:8px;line-height:1.5"></div>
+    <div class="tip">Linear interpolation: fraction = (target − A) / (B − A). Example: A = 549, B = 558, target 552 → 3/9 = 1/3 → one third of the way from A. In the exam do it in your head: first the difference, then count the "steps".</div>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ WORKSHOP -->
+<section class="tab" id="t-ws">
+<div id="ws">
+  <div id="mapcol">
+    <div id="levelbar">
+      <button data-lv="surface">Surface chart</button><button data-lv="850">850 hPa</button><button data-lv="700">700 hPa</button>
+      <button data-lv="500">500 hPa</button><button data-lv="300">300 hPa</button><button data-lv="image">My own map</button>
+    </div>
+    <details class="card" id="levelinfo" open><summary id="li_title">Tips for this chart</summary><div id="li_body"></div></details>
+    <div id="toolbar">
+      <div class="grp">
+        <button data-tool="isobar" class="on"><canvas class="ic" data-ic="isobar"></canvas>Isobar/Contour</button>
+        <button data-tool="isotherm"><canvas class="ic" data-ic="isotherm"></canvas>Isotherm</button>
+        <button data-tool="pen"><canvas class="ic" data-ic="pen"></canvas>Free pen</button>
+      </div>
+      <div class="grp">
+        <button data-tool="cold"><canvas class="ic" data-ic="cold"></canvas>Cold</button>
+        <button data-tool="warm"><canvas class="ic" data-ic="warm"></canvas>Warm</button>
+        <button data-tool="occ"><canvas class="ic" data-ic="occ"></canvas>Occluded</button>
+        <button data-tool="stat"><canvas class="ic" data-ic="stat"></canvas>Stationary</button>
+        <button data-tool="trough"><canvas class="ic" data-ic="trough"></canvas>Trough</button>
+        <button data-tool="ridge"><canvas class="ic" data-ic="ridge"></canvas>Ridge</button>
+        <button data-tool="jet"><canvas class="ic" data-ic="jet"></canvas>Jet axis</button>
+      </div>
+      <div class="grp">
+        <button data-tool="H"><b style="color:#1f5fd6">H</b></button>
+        <button data-tool="L"><b style="color:#d62828">L</b></button>
+        <button data-tool="CA" title="Cold air advection">CAA</button>
+        <button data-tool="WA" title="Warm air advection">WAA</button>
+        <button data-tool="J" title="Jet core">J</button>
+      </div>
+      <div class="grp">
+        <button data-tool="inspect">🔍 Inspect</button>
+        <button data-tool="flip">↔ Flip symbols</button>
+        <button data-tool="erase">⌫ Erase</button>
+        <button id="undo">↶ Undo</button>
+        <button id="finish">✓ Finish line</button>
+      </div>
+    </div>
+    <div id="mapbox">
+      <div id="task"></div>
+      <canvas id="map" width="1100" height="880"></canvas>
+    </div>
+  </div>
+  <aside id="side">
     <div class="card">
-      <h2>Harita</h2>
-      <label for="level">Seviye</label>
-      <select id="level">
-        <option value="surface">Yer haritası (izobar, 1000 / 4 hPa)</option>
-        <option value="850">850 hPa (150 / 3 gpdm) – adveksiyon</option>
-        <option value="700">700 hPa (300 / 6 gpdm) – sırt / oluk</option>
-        <option value="500" selected>500 hPa (552 / 6 gpdm) – sırt / oluk</option>
-        <option value="300">300 hPa (900 / 6 gpdm) – jet</option>
-      </select>
-      <label for="scenario">Durum</label>
-      <select id="scenario">
-        <option value="cutoff" selected>Kesik alçak (cut-off low)</option>
-        <option value="trough_ridge">Oluk – sırt</option>
-        <option value="cyclone">Siklon</option>
-        <option value="blocking">Blokaj</option>
-      </select>
-      <div class="row"><button class="primary" id="newmap">Yeni harita</button></div>
+      <h2>Map</h2>
+      <div class="row"><label>Level</label>
+        <select id="level">
+          <option value="surface" selected>Surface chart – 1000 / 4 hPa</option>
+          <option value="850">850 hPa – 150 / 3 gpdm – advection</option>
+          <option value="700">700 hPa – 300 / 6 gpdm – ridge/trough</option>
+          <option value="500">500 hPa – 552 / 6 gpdm – ridge/trough</option>
+          <option value="300">300 hPa – 900 / 6 gpdm – jet</option>
+          <option value="image">My own map (upload image)</option>
+        </select></div>
+      <div class="row"><label>Situation</label><select id="scenario"></select></div>
+      <div class="row" id="imgrow" style="display:none"><input type="file" id="imgfile" accept="image/*"></div>
+      <div class="row"><button class="primary" id="newmap">New map</button><button id="answer">Show answer</button></div>
+    </div>
+    <div class="card" id="stepcard">
+      <h2>Step by step</h2>
+      <ol class="steps" id="steps"></ol>
     </div>
     <div class="card">
-      <h2>Çizim</h2>
-      <div class="row">
-        <button id="m_contour" class="on">Kontur / izobar</button>
-        <button id="m_iso">İzoterm</button>
-      </div>
-      <div id="mode"></div>
-      <p class="hint">
-        <b>Sürükle:</b> basılı tutup çiz.<br>
-        <b>Touchpad:</b> çizgi boyunca <b>tek tek tıkla</b>, sonra <b>Çizgiyi bitir</b> (ya da çift tıkla / Enter).
-      </p>
-      <div class="row">
-        <button id="finish">Çizgiyi bitir</button>
-        <button id="undo">Geri al</button>
-        <button id="clear">Temizle</button>
-      </div>
+      <h2>Check and mistakes</h2>
+      <div class="row"><button class="primary" id="checkall">Check the whole map</button><label><input type="checkbox" id="showerr" checked> show mistakes on the map</label></div>
+      <div id="result" style="margin-top:8px"></div>
     </div>
     <div class="card">
-      <h2>Kontrol</h2>
-      <div class="row">
-        <button class="primary" id="check">Puanla</button>
-        <button id="answer">Cevabı göster</button>
-      </div>
-      <div id="result" style="margin-top:10px"></div>
+      <h2>Pen</h2>
+      <div class="row"><label>Colour</label><input type="color" id="pcolor" value="#000000">
+        <label>Line</label><select id="pdash"><option value="solid">solid</option><option value="dash">dashed</option><option value="dot">dotted</option></select>
+        <label>Width</label><select id="pwidth"><option>1.5</option><option selected>2.2</option><option>3</option><option>4</option></select></div>
+      <div class="row"><label><input type="checkbox" id="autocol" checked> auto course colour for isotherms</label></div>
+      <div class="row"><label><input type="checkbox" id="autolab" checked> write line value at its ends</label></div>
+      <div class="row"><label><input type="checkbox" id="bw"> black-and-white fronts</label></div>
+      <p class="hint"><b>Drag</b>, or on a touchpad <b>click point by point</b> + <b>✓ Finish line</b> (double-click / <kbd>Enter</kbd>). <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo. Front symbols go on the <b>left</b> of the drawing direction; if they end up on the wrong side, use <b>↔ Flip symbols</b> and click the front.</p>
     </div>
     <div class="card">
-      <h2>Yazdır (elle çizim için)</h2>
-      <div class="row">
-        <button id="printws">Çalışma kâğıdı</button>
-        <button id="printans">Cevap anahtarı</button>
-      </div>
-      <p class="hint">Sınavdaki gibi kâğıt üzerinde çizmek için çalışma kâğıdını yazdır; sonra cevap anahtarıyla karşılaştır. Claude içindeki önizlemede yazdırma engellidir: <b>web/index.html</b> dosyasını Chrome'da açınca (ya da GitHub Pages'te) çalışır.</p>
+      <h2>Hint layers</h2>
+      <div class="row"><label><input type="checkbox" id="h_side"> colour stations relative to target value</label></div>
+      <div class="row"><label><input type="checkbox" id="h_cross"> show crossing points</label></div>
+      <div class="row"><label>Target</label><button id="tprev">◀</button><b id="tval">–</b><button id="tnext">▶</button><select id="tkind"><option value="val">isobar/contour</option><option value="temp">isotherm</option></select></div>
+      <div class="row"><label><input type="checkbox" id="h_temp"> colour by temperature (front hint)</label></div>
     </div>
-    <div class="card legend hint">
-      <b>İzoterm renkleri:</b><br>
-      <span style="background:blue"></span>0 °C ve −20 °C &nbsp;
-      <span style="background:green"></span>−25 °C<br>
-      <span style="background:gold"></span>−30 °C &nbsp;
-      <span style="background:saddlebrown"></span>−35 °C &nbsp;
-      <span style="background:black"></span>−40 °C<br>
-      <span style="background:repeating-linear-gradient(90deg,red 0 5px,transparent 5px 8px)"></span>diğerleri (kırmızı kesikli)<br>
-      İstasyon: <span style="width:auto;height:auto;background:none;color:#1f3a68">mavi</span> = değer (sağ üst),
-      <span style="width:auto;height:auto;background:none;color:#b03a2e">kırmızı</span> = sıcaklık (sol üst).
-      Yer haritasında basınç kodludur: <b>124</b> = 1012,4 hPa.
+    <div class="card">
+      <h2>Print / download</h2>
+      <div class="row"><button id="printws">Worksheet</button><button id="printans">Answer key</button><button id="png">Download PNG</button></div>
+      <p class="hint">Printing/downloading may be blocked inside the Claude preview; it works on GitHub Pages.</p>
     </div>
   </aside>
-</main>
+</div>
+</section>
+
+<!-- ============================================================ QUIZ -->
+<section class="tab" id="t-quiz">
+<div class="drill">
+  <div class="card" style="flex:1 1 560px" id="qbox"></div>
+  <div class="card" style="flex:0 1 300px">
+    <h2>Topic</h2>
+    <select id="qcat" style="width:100%"></select>
+    <div class="row"><button class="primary" id="qstart">Start / shuffle</button><button id="qwrong">Repeat wrong ones</button></div>
+    <p id="qscore" class="small"></p>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ GLOSSARY -->
+<section class="tab" id="t-gloss">
+<div class="card" style="margin-bottom:10px">
+  <h2>Glossary of abbreviations and terms</h2>
+  <div class="row"><input type="search" id="gq" placeholder="Search (English or Turkish)…" style="flex:1 1 260px"><select id="gcat"></select><span id="gcount" class="small"></span></div>
+  <p class="small">Columns: abbreviation · full term · definition · <span class="tr">Turkish term</span>.</p>
+</div>
+<div id="gloss"></div>
+</section>
+
 <script>
 "use strict";
-// ---------------------------------------------------------------- constants
-const LEVELS = {
-  surface: {title:"Yer haritası", unit:"hPa", base:1000, step:4, task:"İzobarları 1000 hPa tabanlı, 4 hPa aralıkla çiz; H ve L merkezlerini bul."},
-  "850":   {title:"850 hPa", unit:"gpdm", base:150, step:3, task:"Konturları 150 gpdm tabanlı, 3 gpdm aralıkla çiz; ADVEKSİYON analizi yap."},
-  "700":   {title:"700 hPa", unit:"gpdm", base:300, step:6, task:"Konturları 300 gpdm tabanlı, 6 gpdm aralıkla çiz; SIRT ve OLUK analizi yap."},
-  "500":   {title:"500 hPa", unit:"gpdm", base:552, step:6, task:"Konturları 552 gpdm tabanlı, 6 gpdm aralıkla çiz; SIRT ve OLUK analizi yap."},
-  "300":   {title:"300 hPa", unit:"gpdm", base:900, step:6, task:"Konturları 900 gpdm tabanlı, 6 gpdm aralıkla çiz; JET analizi yap (60 kt'den itibaren 20 kt aralıkla izotak)."},
-};
-const UPPER = {"850":[150,0.55,5,0.55], "700":[300,0.95,-5,0.50], "500":[562,1.55,-20,0.45], "300":[920,2.40,-45,0.30]};
-const ISO_COL = {"0":"blue", "-20":"blue", "-25":"green", "-30":"gold", "-35":"saddlebrown", "-40":"black"};
-const G = 9.80665, OMEGA = 7.292e-5, RE = 6.371e6, KT = 1.94384;
-const LON0 = -20, LON1 = 50, LAT0 = 28, LAT1 = 68;
-const NX = LON1 - LON0 + 1, NY = LAT1 - LAT0 + 1;
-
-// ---------------------------------------------------------------- random
-function rng(seed) {             // mulberry32
-  let a = seed >>> 0;
+const $ = id => document.getElementById(id);
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const sig = x => 1 / (1 + Math.exp(-x));
+function rng(seed) { let a = seed >>> 0;
   const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  f.u = (lo, hi) => lo + (hi - lo) * f();
-  f.n = (s) => s * Math.sqrt(-2 * Math.log(f() + 1e-12)) * Math.cos(2 * Math.PI * f());
-  return f;
-}
-const rad = d => d * Math.PI / 180;
-const grid = fn => { const a = []; for (let j = 0; j < NY; j++) { const r = new Float64Array(NX);
-  for (let i = 0; i < NX; i++) r[i] = fn(LON0 + i, LAT0 + j); a.push(r); } return a; };
-const blob = (lon, lat, lon0, lat0, amp, s) =>
-  amp * Math.exp(-(((lon - lon0) * Math.cos(rad(lat0))) ** 2 + (lat - lat0) ** 2) / (2 * s * s));
+  f.u = (lo, hi) => lo + (hi - lo) * f(); f.n = s => s * Math.sqrt(-2 * Math.log(f() + 1e-12)) * Math.cos(2 * Math.PI * f());
+  f.pick = arr => arr[Math.floor(f() * arr.length)]; return f; }
 
-// ---------------------------------------------------------------- fields
-function makeField(level, scenario, seed) {
-  const R = rng(seed * 7919 + 13);
-  let val, temp = null;
-  if (level === "surface") {
-    const nl = {cyclone:[2,2], trough_ridge:[1,2], cutoff:[2,1], blocking:[1,1]}[scenario];
-    const bl = [];
-    for (let k = 0; k < nl[0]; k++) bl.push([R.u(-10,40), R.u(38,62), -R.u(14,30), R.u(5,9)]);
-    for (let k = 0; k < nl[1]; k++) bl.push([R.u(-15,40), R.u(35,60), R.u(10,22), R.u(8,13)]);
-    if (scenario === "blocking") bl.push([R.u(5,25), R.u(52,62), 20, 10]);
-    const sg = R() < 0.5 ? -1 : 1;
-    val = grid((lo, la) => 1013 + bl.reduce((s, b) => s + blob(lo, la, ...b), 0) + 0.15 * (la - 45) * sg);
-  } else {
-    const [z0, dz, t0, dt] = UPPER[level];
-    const scale = dz / UPPER["500"][1];
-    const k = 2 * Math.PI / R.u(45, 60), phase = R.u(0, 360), ph2 = R.u(0, 2 * Math.PI);
-    const amp = {trough_ridge:9, cyclone:7, cutoff:8, blocking:6}[scenario] * scale * R.u(0.8, 1.2);
-    const extra = [], textra = [];
-    if (scenario === "cutoff" || scenario === "cyclone") {
-      const lo0 = R.u(5, 35), la0 = scenario === "cutoff" ? R.u(36, 46) : R.u(48, 58);
-      extra.push([lo0, la0, -(scenario === "cutoff" ? 12 : 8) * scale, 6]);
-      textra.push([lo0 - 1.5, la0, scenario === "cutoff" ? -6 : -4, 6]);
-    }
-    if (scenario === "blocking") {
-      const lo0 = R.u(5, 30), la0 = R.u(55, 62);
-      extra.push([lo0, la0, 10 * scale, 9], [lo0 + 2, la0 - 15, -7 * scale, 6]);
-      textra.push([lo0, la0, 4, 9]);
-    }
-    val = grid((lo, la) => {
-      const env = Math.exp(-(((la - 48) / 14) ** 2)), x = k * (lo - phase);
-      const shape = Math.cos(x) + 0.35 * Math.cos(2 * x + ph2);
-      return z0 - dz * 12 * Math.tanh((la - 45) / 12) + amp * shape * env + extra.reduce((s, b) => s + blob(lo, la, ...b), 0);
-    });
-    temp = grid((lo, la) => {
-      const env = Math.exp(-(((la - 48) / 14) ** 2)), x = k * (lo - phase);
-      const sh = Math.cos(x + 0.6) + 0.35 * Math.cos(2 * x + ph2 + 0.6);
-      return t0 - dt * 12 * Math.tanh((la - 45) / 12) - 0.35 * sh * env * amp / scale + textra.reduce((s, b) => s + blob(lo, la, ...b), 0);
-    });
-  }
-  // geostrophic wind
-  const u = [], v = [], kk = level === "surface" ? 100 / 1.2 : 10 * G;
-  for (let j = 0; j < NY; j++) {
-    const la = LAT0 + j, f = 2 * OMEGA * Math.sin(rad(la));
-    const dy = RE * rad(1), dx = RE * Math.cos(rad(la)) * rad(1);
-    const ur = new Float64Array(NX), vr = new Float64Array(NX);
-    for (let i = 0; i < NX; i++) {
-      const jm = Math.max(j - 1, 0), jp = Math.min(j + 1, NY - 1), im = Math.max(i - 1, 0), ip = Math.min(i + 1, NX - 1);
-      const dzdy = (val[jp][i] - val[jm][i]) / ((jp - jm) * dy), dzdx = (val[j][ip] - val[j][im]) / ((ip - im) * dx);
-      ur[i] = -kk / f * dzdy; vr[i] = kk / f * dzdx;
-    }
-    u.push(ur); v.push(vr);
-  }
-  return {level, scenario, seed, val, temp, u, v};
-}
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id === "t-" + b.dataset.t));
+  if (b.dataset.t === "ws" && !F) newMap();
+});
 
+// ================================================================ WIND BARB (shared)
+function barbDir(c, x, y, dd, kt, len) {
+  len = len || 24;
+  const s5 = Math.round(kt / 5) * 5;
+  if (s5 < 3) { c.beginPath(); c.arc(x, y, 6, 0, 2 * Math.PI); c.stroke(); return; }
+  const dx = Math.sin(rad(dd)), dy = -Math.cos(rad(dd));
+  const ex = x + dx * len, ey = y + dy * len, px = -dy, py = dx;
+  const fl = len * 0.42, gap = len * 0.17;
+  c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke();
+  let s = s5, pos = 0; const at = d => [ex - dx * d, ey - dy * d];
+  while (s >= 50) { const [a1, b1] = at(pos), [a2, b2] = at(pos + gap * 1.6);
+    c.beginPath(); c.moveTo(a1, b1); c.lineTo(a1 + px * fl, b1 + py * fl); c.lineTo(a2, b2); c.closePath(); c.fill(); pos += gap * 2; s -= 50; }
+  c.beginPath();
+  while (s >= 10) { const [a1, b1] = at(pos); c.moveTo(a1, b1); c.lineTo(a1 + px * fl + dx * 3, b1 + py * fl + dy * 3); pos += gap; s -= 10; }
+  if (s >= 5) { if (pos === 0) pos = gap; const [a1, b1] = at(pos); c.moveTo(a1, b1); c.lineTo(a1 + px * fl / 2 + dx * 1.5, b1 + py * fl / 2 + dy * 1.5); }
+  c.stroke();
+}
+function cloudCircle(c, x, y, r, n) {
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
+  c.fillStyle = c.strokeStyle;
+  const sector = (a0, a1) => { c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a0, a1); c.closePath(); c.fill(); };
+  const top = -Math.PI / 2;
+  if (n >= 8) { c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); return; }
+  if (n === 7) { c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.fillStyle = "#fff"; c.fillRect(x - r * 0.18, y - r, r * 0.36, 2 * r); return; }
+  const q = n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
+  if (q) sector(top, top + q * Math.PI / 2);
+  if (n === 1 || n === 3 || n === 5) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x, y + r); c.stroke(); }
+}
+function wxSymbol(c, x, y, w) {
+  c.save(); c.fillStyle = w === "fog" ? "#a08a00" : "#1e8449"; c.strokeStyle = c.fillStyle; c.lineWidth = 1.3;
+  const dot = (a, b) => { c.beginPath(); c.arc(a, b, 1.8, 0, 2 * Math.PI); c.fill(); };
+  if (w === "rain") { dot(x - 3, y); dot(x + 3, y); }
+  else if (w === "rainh") { dot(x - 3, y + 2); dot(x + 3, y + 2); dot(x, y - 3); }
+  else if (w === "drizzle") { c.beginPath(); c.arc(x, y, 1.8, 0, 2 * Math.PI); c.fill(); c.beginPath(); c.moveTo(x + 1.5, y + 1); c.lineTo(x - 1, y + 4); c.stroke(); }
+  else if (w === "shower") { dot(x, y - 5); c.beginPath(); c.moveTo(x - 4, y - 1); c.lineTo(x + 4, y - 1); c.lineTo(x, y + 6); c.closePath(); c.stroke(); }
+  else if (w === "ts") { c.strokeStyle = "#c0392b"; c.beginPath(); c.moveTo(x - 5, y - 5); c.lineTo(x + 2, y - 5); c.lineTo(x - 1, y + 1); c.lineTo(x + 4, y + 5); c.moveTo(x - 5, y - 5); c.lineTo(x - 5, y + 6); c.stroke(); }
+  else if (w === "fog") { c.beginPath(); for (let k = -1; k <= 1; k++) { c.moveTo(x - 5, y + k * 3.5); c.lineTo(x + 5, y + k * 3.5); } c.stroke(); }
+  c.restore();
+}
+const WXNAME = {rain:"continuous light rain", rainh:"moderate/heavy rain", drizzle:"drizzle", shower:"shower", ts:"thunderstorm", fog:"fog"};
+const pcode = p => String(Math.round(p * 10) % 1000).padStart(3, "0");
+const compass = d => ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+
+// ================================================================ STATION DRILL
+const stc = $("stc"), sx = stc.getContext("2d");
+let ST1 = null, stShow = false, stStats = {n:0, ok:0};
+const RHINT = {p:"hPa (top right, 3 digits)", dd:"degrees (360 = north)", ff:"kt", t:"°C (top left)", td:"°C (bottom left)", n:"oktas (0–8)", a:"hPa (bottom right, tenths)"};
+function newStation() {
+  const R = rng(Math.floor(Math.random() * 1e9));
+  const p = Math.round(R.u(982, 1038) * 10) / 10, t = Math.round(R.u(-8, 30)), td = t - Math.round(R.u(0, 12));
+  ST1 = {p, t, td, dd: Math.round(R.u(1, 36)) * 10, ff: Math.round(R.u(0, 13)) * 5, n: Math.floor(R.u(0, 9)), a: Math.round(R.u(-45, 45)) / 10,
+         w: R() < 0.4 ? R.pick(["rain","rainh","drizzle","shower","ts","fog"]) : null};
+  if (ST1.ff === 0) ST1.dd = 0;
+  stShow = false; Object.keys(RHINT).forEach(k => { $("f_" + k).value = ""; $("r_" + k).className = "small"; $("r_" + k).textContent = RHINT[k]; });
+  drawStation();
+}
+function drawStation() {
+  const c = sx, S = ST1, x = 210, y = 165; c.setTransform(1,0,0,1,0,0); c.fillStyle = "#fff"; c.fillRect(0, 0, 420, 330);
+  c.strokeStyle = "#e6eaf0"; for (let k = 0; k < 420; k += 30) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, 330); c.stroke(); }
+  for (let k = 0; k < 330; k += 30) { c.beginPath(); c.moveTo(0, k); c.lineTo(420, k); c.stroke(); }
+  c.fillStyle = "#999"; c.font = "12px Arial"; c.textAlign = "center"; c.fillText("N ↑", 210, 16);
+  c.strokeStyle = "#111"; c.fillStyle = "#111"; c.lineWidth = 2.2; barbDir(c, x, y, S.dd, S.ff, 95);
+  c.lineWidth = 2; cloudCircle(c, x, y, 16, S.n);
+  c.font = "bold 26px Arial"; c.textBaseline = "middle";
+  c.textAlign = "right"; c.fillStyle = "#b03a2e"; c.fillText(S.t, x - 26, y - 26); c.fillStyle = "#1e8449"; c.fillText(S.td, x - 26, y + 30);
+  c.textAlign = "left"; c.fillStyle = "#173a6a"; c.fillText(pcode(S.p), x + 26, y - 26);
+  c.fillStyle = "#555"; c.fillText((S.a > 0 ? "+" : S.a < 0 ? "−" : "") + String(Math.abs(Math.round(S.a * 10))).padStart(2, "0"), x + 26, y + 30);
+  if (S.w) { c.save(); c.translate(x - 50, y + 2); c.scale(2.2, 2.2); wxSymbol(c, 0, 0, S.w); c.restore(); }
+  if (stShow) { c.font = "13px Arial"; c.fillStyle = "#333"; c.textAlign = "left"; c.textBaseline = "alphabetic";
+    c.fillText(`${S.p.toFixed(1)} hPa · ${S.ff ? S.dd + "° (" + compass(S.dd) + ") " + S.ff + " kt" : "calm"} · T ${S.t} Td ${S.td} · ${S.n}/8 · ${S.a > 0 ? "+" : ""}${S.a.toFixed(1)} hPa/3h${S.w ? " · " + WXNAME[S.w] : ""}`, 8, 320); }
+}
+$("st_new").onclick = newStation;
+$("st_show").onclick = () => { stShow = true; drawStation(); };
+$("st_check").onclick = () => {
+  const S = ST1; let ok = 0, n = 0;
+  const chk = (k, good, msg) => { n++; const el = $("r_" + k); el.className = good ? "small good" : "small bad"; el.innerHTML = (good ? "✓ " : "✗ ") + msg; if (good) ok++; };
+  const v = k => parseFloat($("f_" + k).value);
+  const code = pcode(S.p);
+  chk("p", Math.abs(v("p") - S.p) < 0.05, `code ${code} ${+code < 500 ? "< 500 → prefix 10" : "≥ 500 → prefix 9"} → <b>${S.p.toFixed(1)}</b>`);
+  const ddErr = Math.abs(((v("dd") - S.dd) % 360 + 540) % 360 - 180);
+  chk("dd", S.ff === 0 ? (v("dd") === 0 || isNaN(v("dd"))) : ddErr <= 10, S.ff === 0 ? "calm (circle) → no direction" : `shaft points to ${compass(S.dd)} → <b>${S.dd}°</b> (wind blows from there)`);
+  chk("ff", v("ff") === S.ff, `${Math.floor(S.ff / 50)} pennant, ${Math.floor(S.ff % 50 / 10)} full, ${S.ff % 10 ? 1 : 0} half → <b>${S.ff} kt</b>`);
+  chk("t", v("t") === S.t, `<b>${S.t} °C</b>`);
+  chk("td", v("td") === S.td, `<b>${S.td} °C</b> (T−Td = ${S.t - S.td}${S.t - S.td <= 2 ? " → near saturation, fog/low cloud risk" : ""})`);
+  chk("n", v("n") === S.n, `<b>${S.n} oktas</b>`);
+  chk("a", Math.abs(v("a") - S.a) < 0.05, `<b>${S.a > 0 ? "+" : ""}${S.a.toFixed(1)} hPa</b> ${S.a < -1 ? "→ falling: low/front approaching" : S.a > 1 ? "→ rising: front has passed / high building" : ""}`);
+  stStats.n += n; stStats.ok += ok; $("st_score").textContent = `This station ${ok}/${n} · total ${stStats.ok}/${stStats.n}`;
+};
+newStation();
+
+// ================================================================ INTERPOLATION DRILL
+const ipc = $("ipc"), ix = ipc.getContext("2d");
+let IP = null, ipStreak = 0;
+const IPL = [{n:"Surface (hPa)", s:4, b:1000, lo:984, hi:1036, d:1}, {n:"850 hPa (gpdm)", s:3, b:150, lo:132, hi:162, d:0},
+             {n:"500 hPa (gpdm)", s:6, b:552, lo:516, hi:588, d:0}, {n:"300 hPa (gpdm)", s:6, b:900, lo:876, hi:960, d:0}, {n:"Isotherm (°C)", s:2.5, b:0, lo:-40, hi:20, d:0}];
+function newInterp() {
+  const R = rng(Math.floor(Math.random() * 1e9)), L = R.pick(IPL);
+  const target = L.b + L.s * Math.round(R.u((L.lo - L.b) / L.s, (L.hi - L.b) / L.s));
+  const span = L.s * R.u(1.2, 3.2), f = R.u(0.1, 0.9);
+  let a = target - f * span, b = a + span; if (R() < 0.5) [a, b] = [b, a];
+  const r = v => L.d ? Math.round(v * 10) / 10 : Math.round(v);
+  a = r(a); b = r(b); if (a === target || b === target || (a - target) * (b - target) > 0) return newInterp();
+  IP = {L, a, b, target, A:[R.u(80, 200), R.u(60, 200)], B:[R.u(500, 620), R.u(60, 200)], done:false, click:null};
+  $("ip_q").innerHTML = `<b>${L.n}</b>: A = <b>${a}</b>, B = <b>${b}</b>. Where does the <b>${target}</b> line cross between A and B? Click on the line.`;
+  $("ip_r").innerHTML = ""; drawInterp();
+}
+function drawInterp() {
+  const c = ix, P = IP; c.fillStyle = "#fff"; c.fillRect(0, 0, 700, 260);
+  c.strokeStyle = "#bbb"; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(...P.A); c.lineTo(...P.B); c.stroke(); c.setLineDash([]);
+  c.font = "bold 18px Arial"; c.textAlign = "center";
+  for (const [p, v, nm] of [[P.A, P.a, "A"], [P.B, P.b, "B"]]) { c.fillStyle = "#173a6a"; c.beginPath(); c.arc(p[0], p[1], 6, 0, 2 * Math.PI); c.fill(); c.fillText(`${nm}: ${v}`, p[0], p[1] - 14); }
+  if (P.click) { c.fillStyle = "#7b2fa8"; c.beginPath(); c.arc(P.click[0], P.click[1], 6, 0, 2 * Math.PI); c.fill(); }
+  if (P.done) { const t = (P.target - P.a) / (P.b - P.a), x = P.A[0] + t * (P.B[0] - P.A[0]), y = P.A[1] + t * (P.B[1] - P.A[1]);
+    c.strokeStyle = "#1e8449"; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 10 * (P.B[1] - P.A[1]) / 80, y - 40); c.lineTo(x + 10 * (P.B[1] - P.A[1]) / 80, y + 40); c.stroke(); c.lineWidth = 1;
+    c.fillStyle = "#1e8449"; c.fillText(P.target, x, y + 60); }
+}
+ipc.addEventListener("pointerdown", e => {
+  if (!IP || IP.done) return; const r = ipc.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 700 / r.width, y = (e.clientY - r.top) * 260 / r.height;
+  const dx = IP.B[0] - IP.A[0], dy = IP.B[1] - IP.A[1];
+  const t = Math.max(0, Math.min(1, ((x - IP.A[0]) * dx + (y - IP.A[1]) * dy) / (dx * dx + dy * dy)));
+  IP.click = [IP.A[0] + t * dx, IP.A[1] + t * dy]; IP.done = true;
+  const tt = (IP.target - IP.a) / (IP.b - IP.a), err = Math.abs(t - tt);
+  const good = err < 0.08; ipStreak = good ? ipStreak + 1 : 0;
+  $("ip_r").innerHTML = `<span class="${good ? "good" : err < 0.15 ? "okc" : "bad"}">${good ? "✓ Correct" : "✗ Off"} (difference ${Math.round(err * 100)}%)</span><br>
+    Calculation: (${IP.target} − ${IP.a}) / (${IP.b} − ${IP.a}) = ${(IP.target - IP.a).toFixed(IP.L.d)} / ${(IP.b - IP.a).toFixed(IP.L.d)} = <b>${tt.toFixed(2)}</b> → ${Math.round(tt * 100)}% of the way from A.`;
+  $("ip_streak").textContent = "Streak: " + ipStreak; drawInterp();
+});
+$("ip_new").onclick = newInterp; newInterp();
+
+// ================================================================ WORKSHOP: fields
+const LEVELS = {
+  surface: {title:"Surface chart (MSLP)", unit:"hPa", base:1000, step:4},
+  "850": {title:"850 hPa", unit:"gpdm", base:150, step:3},
+  "700": {title:"700 hPa", unit:"gpdm", base:300, step:6},
+  "500": {title:"500 hPa", unit:"gpdm", base:552, step:6},
+  "300": {title:"300 hPa", unit:"gpdm", base:900, step:6},
+};
+const SCEN = {
+  surface: [["open","Open-wave cyclone (cold + warm front)"], ["occluded","Occluded cyclone"], ["coldonly","High behind + long cold front"]],
+  upper: [["trough_ridge","Trough – ridge"], ["cutoff","Cut-off low"], ["blocking","Omega block"], ["cyclone","Cyclone"]],
+};
+const UPPER = {"850":[150,0.55,5,0.55], "700":[300,0.95,-5,0.50], "500":[562,1.55,-20,0.45], "300":[920,2.40,-45,0.30]};
+const ISO_COL = {"0":"#1f5fd6", "-20":"#1f5fd6", "-25":"#1e8449", "-30":"#e0b000", "-35":"#8b4513", "-40":"#000000"};
+const G = 9.80665, OMEGA = 7.292e-5, RE = 6.371e6, KT = 1.94384;
+const LON0 = -20, LON1 = 50, LAT0 = 28, LAT1 = 68, NX = LON1 - LON0 + 1, NY = LAT1 - LAT0 + 1;
+const KX = Math.cos(rad(50));
+const grid = fn => { const a = []; for (let j = 0; j < NY; j++) { const r = new Float64Array(NX); for (let i = 0; i < NX; i++) r[i] = fn(LON0 + i, LAT0 + j); a.push(r); } return a; };
+const blob = (lon, lat, lon0, lat0, amp, s) => amp * Math.exp(-(((lon - lon0) * Math.cos(rad(lat0))) ** 2 + (lat - lat0) ** 2) / (2 * s * s));
+const ddist = (p, q) => Math.hypot((p[0] - q[0]) * KX, p[1] - q[1]);
 function bilinear(a, lon, lat) {
-  const x = lon - LON0, y = lat - LAT0;
-  if (x < 0 || y < 0 || x > NX - 1 || y > NY - 1) return NaN;
+  const x = lon - LON0, y = lat - LAT0; if (x < 0 || y < 0 || x > NX - 1 || y > NY - 1) return NaN;
   const i = Math.min(Math.floor(x), NX - 2), j = Math.min(Math.floor(y), NY - 2), fx = x - i, fy = y - j;
-  return a[j][i] * (1 - fx) * (1 - fy) + a[j][i + 1] * fx * (1 - fy) + a[j + 1][i] * (1 - fx) * fy + a[j + 1][i + 1] * fx * fy;
+  return a[j][i] * (1 - fx) * (1 - fy) + a[j][i + 1] * fx * (1 - fy) + a[j + 1][i] * (1 - fx) * fy + a[j + 1][i + 1] * fx * fy; }
+// nearest point on polyline: unsigned d, signed s (+ = left of travel, north-up), t = fraction along
+function pdist(p, poly) {
+  let best = {d: Infinity, s: 0, t: 0}, total = 0; const segL = [];
+  for (let k = 0; k < poly.length - 1; k++) { const l = ddist(poly[k], poly[k + 1]); segL.push(l); total += l; }
+  let acc = 0;
+  for (let k = 0; k < poly.length - 1; k++) {
+    const ax = poly[k][0] * KX, ay = poly[k][1], bx = poly[k + 1][0] * KX, by = poly[k + 1][1], px = p[0] * KX, py = p[1];
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
+    const u = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2));
+    const qx = ax + u * dx, qy = ay + u * dy, d = Math.hypot(px - qx, py - qy);
+    if (d < best.d) best = {d, s: Math.sign(dx * (py - ay) - dy * (px - ax)) * d, t: (acc + u * segL[k]) / (total || 1), k};
+    acc += segL[k];
+  }
+  return best; }
+function bearingLine(start, b0, b1, len, step) {
+  const pts = [start.slice()]; let p = start.slice(); const n = Math.round(len / step);
+  for (let k = 0; k < n; k++) { const b = rad(b0 + (b1 - b0) * k / n); p = [p[0] + step * Math.sin(b) / Math.cos(rad(p[1])), p[1] + step * Math.cos(b)]; pts.push(p); }
+  return pts; }
+function extend(poly, e) { const a = poly[0], b = poly[1], y = poly[poly.length - 1], z = poly[poly.length - 2];
+  const da = ddist(a, b) || 1, dz = ddist(y, z) || 1;
+  return [[a[0] + (a[0] - b[0]) / da * e, a[1] + (a[1] - b[1]) / da * e], ...poly, [y[0] + (y[0] - z[0]) / dz * e, y[1] + (y[1] - z[1]) / dz * e]]; }
+function geostrophic(val, surface) {
+  const u = [], v = [], kk = surface ? 100 / 1.2 : 10 * G;
+  for (let j = 0; j < NY; j++) { const la = LAT0 + j, f = 2 * OMEGA * Math.sin(rad(la)), dy = RE * rad(1), dx = RE * Math.cos(rad(la)) * rad(1);
+    const ur = new Float64Array(NX), vr = new Float64Array(NX);
+    for (let i = 0; i < NX; i++) { const jm = Math.max(j - 1, 0), jp = Math.min(j + 1, NY - 1), im = Math.max(i - 1, 0), ip = Math.min(i + 1, NX - 1);
+      ur[i] = -kk / f * (val[jp][i] - val[jm][i]) / ((jp - jm) * dy); vr[i] = kk / f * (val[j][ip] - val[j][im]) / ((ip - im) * dx); }
+    u.push(ur); v.push(vr); }
+  return {u, v}; }
+
+function makeSurface(sc, seed) {
+  const R = rng(seed * 7919 + 13);
+  let C, T, cf, wf, oc = null;
+  if (sc === "coldonly") {
+    C = [R.u(28, 40), R.u(62, 66)]; T = [C[0] + 2, C[1] - 2];
+    cf = bearingLine(T, R.u(205, 215), R.u(225, 240), R.u(26, 32), 1);
+    wf = bearingLine(T, 100, 115, 9, 1);
+  } else {
+    C = [R.u(-2, 20), R.u(52, 59)];
+    T = sc === "occluded" ? [C[0] + R.u(4.5, 6.5), C[1] - R.u(4, 5.5)] : [C[0] + R.u(0.8, 1.6), C[1] - R.u(0.8, 1.4)];
+    cf = bearingLine(T, R.u(195, 205), R.u(220, 235), R.u(15, 19), 1);
+    wf = bearingLine(T, R.u(100, 112), R.u(125, 140), R.u(10, 13), 1);
+    if (sc === "occluded") { const m = [(C[0] + T[0]) / 2 + 1.2, (C[1] + T[1]) / 2 + 0.9]; oc = [];
+      for (let k = 0; k <= 8; k++) { const t = k / 8; oc.push([(1 - t) ** 2 * C[0] + 2 * t * (1 - t) * m[0] + t * t * T[0], (1 - t) ** 2 * C[1] + 2 * t * (1 - t) * m[1] + t * t * T[1]]); } }
+  }
+  const cfx = extend(cf, 14), wfx = extend(wf, 14);
+  const D = sc === "coldonly" ? R.u(22, 30) : R.u(24, 34), dT = R.u(6, 9);
+  const fronts = [{type:"cold", pts:cf}, {type:"warm", pts:wf}]; if (oc) fronts.push({type:"occ", pts:oc});
+  const S = grid((lo, la) => { const dc = pdist([lo, la], cfx).s, dw = -pdist([lo, la], wfx).s;
+    return sig((dc + 1.0) / 0.45) * sig((dw + 1.2) / 0.6); });
+  const kink = (p, poly, A) => { const r = pdist(p, poly); return A * (1 - 0.75 * r.t * r.t) * Math.min(Math.sqrt(r.d * r.d + 0.3) - 0.55, 3.5); };
+  const behind = sc === "coldonly" ? [C[0] - 22, C[1] - 12] : [C[0] - 16, C[1] - 7];
+  const val = grid((lo, la) => { const p = [lo, la];
+    let P = 1012 + 0.12 * (45 - la) + blob(lo, la, -14, 38, 14, 10) + blob(lo, la, behind[0], behind[1], sc === "coldonly" ? 18 : 9, 8)
+      + blob(lo, la, 42, 50, 6, 10) - blob(lo, la, C[0], C[1], D, 6.5);
+    P += kink(p, cf, 1.15) + kink(p, wf, 0.9) + (oc ? kink(p, oc, 0.9) : 0);
+    return P; });
+  const temp = grid((lo, la) => 13 - 0.55 * (la - 45) + dT * S[la - LAT0][lo - LON0] - 3 * Math.exp(-(((lo - behind[0]) * KX) ** 2 + (la - behind[1]) ** 2) / 200));
+  const W = geostrophic(val, true);
+  const cx = 1.5, cy = 0.3;
+  const tend = grid((lo, la) => { const i = lo - LON0, j = la - LAT0, im = Math.max(i - 1, 0), ip = Math.min(i + 1, NX - 1), jm = Math.max(j - 1, 0), jp = Math.min(j + 1, NY - 1);
+    const dpx = (val[j][ip] - val[j][im]) / (ip - im), dpy = (val[jp][i] - val[jm][i]) / (jp - jm);
+    return -(cx * dpx + cy * dpy) - 0.8 * Math.exp(-(((lo - C[0]) * KX) ** 2 + (la - C[1]) ** 2) / 40); });
+  return {level:"surface", scenario:sc, seed, val, temp, S, tend, u:W.u, v:W.v, fronts, C, T, cf, wf, oc, cfx, wfx};
+}
+
+function makeUpper(level, scenario, seed) {
+  const R = rng(seed * 7919 + 13), [z0, dz, t0, dt] = UPPER[level], scale = dz / UPPER["500"][1];
+  const k = 2 * Math.PI / R.u(45, 60), phase = R.u(0, 360), ph2 = R.u(0, 2 * Math.PI);
+  const amp = {trough_ridge:9, cyclone:7, cutoff:8, blocking:6}[scenario] * scale * R.u(0.8, 1.2);
+  const extra = [], textra = [];
+  if (scenario === "cutoff" || scenario === "cyclone") { const lo0 = R.u(5, 35), la0 = scenario === "cutoff" ? R.u(36, 46) : R.u(48, 58);
+    extra.push([lo0, la0, -(scenario === "cutoff" ? 12 : 8) * scale, 6]); textra.push([lo0 - 1.5, la0, scenario === "cutoff" ? -6 : -4, 6]); }
+  if (scenario === "blocking") { const lo0 = R.u(5, 30), la0 = R.u(55, 62);
+    extra.push([lo0, la0, 11 * scale, 8], [lo0 - 17, la0 - 14, -7 * scale, 6], [lo0 + 17, la0 - 14, -7 * scale, 6]); textra.push([lo0, la0, 5, 9]); }
+  const val = grid((lo, la) => { const env = Math.exp(-(((la - 48) / 14) ** 2)), x = k * (lo - phase);
+    return z0 - dz * 12 * Math.tanh((la - 45) / 12) + amp * (Math.cos(x) + 0.35 * Math.cos(2 * x + ph2)) * env * (scenario === "blocking" ? 0.5 : 1) + extra.reduce((s, b) => s + blob(lo, la, ...b), 0); });
+  const temp = grid((lo, la) => { const env = Math.exp(-(((la - 48) / 14) ** 2)), x = k * (lo - phase);
+    return t0 - dt * 12 * Math.tanh((la - 45) / 12) - 0.35 * (Math.cos(x + 0.6) + 0.35 * Math.cos(2 * x + ph2 + 0.6)) * env * amp / scale + textra.reduce((s, b) => s + blob(lo, la, ...b), 0); });
+  const W = geostrophic(val, false);
+  return {level, scenario, seed, val, temp, u:W.u, v:W.v};
 }
 
 function makeStations(F) {
-  const R = rng(F.seed * 31 + 7), st = [];
-  for (let lo = LON0 + 2; lo < LON1 - 1; lo += 5.5)
-    for (let la = LAT0 + 2; la < LAT1 - 1; la += 4.4) {
-      if (R() < 0.12) continue;
-      const x = lo + R.u(-1.4, 1.4), y = la + R.u(-1.1, 1.1);
-      let u = bilinear(F.u, x, y), v = bilinear(F.v, x, y);
-      if (F.level === "surface") { const a = rad(20); [u, v] = [0.7 * (u * Math.cos(a) - v * Math.sin(a)), 0.7 * (u * Math.sin(a) + v * Math.cos(a))]; }
-      st.push({lon:x, lat:y, val:bilinear(F.val, x, y) + R.n(F.level === "surface" ? 0.3 : 0.5),
-               t: F.temp ? bilinear(F.temp, x, y) + R.n(0.3) : null, u, v});
+  const R = rng(F.seed * 31 + 7), st = [], sfc = F.level === "surface";
+  const dlo = sfc ? 4.3 : 5.5, dla = sfc ? 3.4 : 4.4;
+  for (let lo = LON0 + 1.8; lo < LON1 - 1; lo += dlo) for (let la = LAT0 + 1.6; la < LAT1 - 1; la += dla) {
+    if (R() < 0.1) continue;
+    const x = lo + R.u(-1.2, 1.2), y = la + R.u(-1, 1);
+    let u = bilinear(F.u, x, y), v = bilinear(F.v, x, y);
+    const s = {lon:x, lat:y, val: bilinear(F.val, x, y) + R.n(sfc ? 0.25 : 0.4), t: bilinear(F.temp, x, y) + R.n(0.4)};
+    if (sfc) {
+      const a = rad(25); [u, v] = [0.7 * (u * Math.cos(a) - v * Math.sin(a)), 0.7 * (u * Math.sin(a) + v * Math.cos(a))];
+      const Sx = bilinear(F.S, x, y), dc = pdist([x, y], F.cfx).s, wr = pdist([x, y], F.wf), dw = -pdist([x, y], F.wfx).s, cr = pdist([x, y], F.cf);
+      const orr = F.oc ? pdist([x, y], F.oc) : {d: 99};
+      let w = null, n = Math.floor(R.u(0, 4));
+      if (dw < 0 && wr.d < 4.5 && wr.t > 0.02 && wr.t < 0.98) { w = wr.d < 1.8 ? "rainh" : "rain"; n = 8; }
+      else if (orr.d < 2.5) { w = "rain"; n = 8; }
+      else if (cr.d < 0.9 && cr.t < 0.9) { w = R() < 0.4 ? "ts" : "shower"; n = 7; }
+      else if (dc < -0.9 && dc > -5 && cr.t < 0.95) { w = R() < 0.5 ? "shower" : null; n = Math.floor(R.u(3, 6)); }
+      else if (Sx > 0.7) { w = R() < 0.25 ? "drizzle" : null; n = Math.floor(R.u(6, 8)); }
+      else if (dw < 0 && wr.d < 8) n = Math.floor(R.u(5, 8));
+      if (!w && R() < 0.06 && Math.hypot(u, v) < 3) w = "fog";
+      s.td = Math.round(s.t - (1 + 6.5 * (1 - Sx) * (w && w !== "shower" ? 0.3 : 1) + R.u(0, 1.5)));
+      s.tend = bilinear(F.tend, x, y) + R.n(0.2); s.w = w; s.n = Math.min(8, n);
     }
-  return st;
-}
+    s.u = u; s.v = v; s.dd = (deg(Math.atan2(-u, -v)) + 360) % 360; s.ff = Math.hypot(u, v) * KT;
+    st.push(s);
+  }
+  return st; }
 
-// ---------------------------------------------------------------- drawing helpers
-const cv = document.getElementById("map"), ctx = cv.getContext("2d");
-const PADL = 50, PADB = 34, PADT = 8, PADR = 8;
-const PW = cv.width - PADL - PADR;
-const SX = PW / (LON1 - LON0), SY = SX / Math.cos(rad(45));
-const PH = (LAT1 - LAT0) * SY;
+function extrema(a) { const out = [], r = 4;
+  for (let j = r; j < NY - r; j++) for (let i = r; i < NX - r; i++) { let mx = true, mn = true; const z = a[j][i];
+    for (let jj = j - r; jj <= j + r; jj++) for (let ii = i - r; ii <= i + r; ii++) { if (a[jj][ii] > z) mx = false; if (a[jj][ii] < z) mn = false; }
+    if (mx) out.push([LON0 + i, LAT0 + j, "H", z]); if (mn) out.push([LON0 + i, LAT0 + j, "L", z]); }
+  return out; }
+function axes(a, kind, step) {
+  const pts = [], w = 7;
+  for (let j = 3; j < NY - 3; j++) { const r = a[j];
+    for (let i = w; i < NX - w; i++) { const z = r[i]; let ok = true;
+      for (let d = 1; d <= w; d++) if (kind === "trough" ? (r[i - d] < z || r[i + d] < z) : (r[i - d] > z || r[i + d] > z)) { ok = false; break; }
+      if (!ok) continue;
+      const depth = kind === "trough" ? Math.min(r[i - w], r[i + w]) - z : z - Math.max(r[i - w], r[i + w]);
+      if (depth < 0.08 * step) continue;
+      const den = r[i - 1] - 2 * z + r[i + 1], off = den ? 0.5 * (r[i - 1] - r[i + 1]) / den : 0;
+      pts.push([LON0 + i + Math.max(-0.5, Math.min(0.5, off)), LAT0 + j]); } }
+  const chains = [];
+  for (const p of pts) { const c = chains.find(ch => { const q = ch[ch.length - 1]; return p[1] - q[1] === 1 && Math.abs(p[0] - q[0]) <= 3; });
+    if (c) c.push(p); else chains.push([p]); }
+  return chains.filter(c => c.length >= 6); }
+
+// ================================================================ WORKSHOP: canvas & state
+const cv = $("map"), ctx = cv.getContext("2d");
+const PADL = 50, PADB = 30, PADT = 8, PADR = 8, PW = cv.width - PADL - PADR;
+const SX = PW / (LON1 - LON0), SY = SX / Math.cos(rad(45)), PH = (LAT1 - LAT0) * SY;
 cv.height = Math.round(PH + PADT + PADB);
 const X = lon => PADL + (lon - LON0) * SX, Y = lat => PADT + (LAT1 - lat) * SY;
 const LON = x => LON0 + (x - PADL) / SX, LAT = y => LAT1 - (y - PADT) / SY;
 
-function levelsIn(a, base, step) {
-  let mn = Infinity, mx = -Infinity;
-  for (const r of a) for (const z of r) { if (z < mn) mn = z; if (z > mx) mx = z; }
-  const out = []; for (let v = base + step * Math.ceil((mn - base) / step); v <= mx; v += step) out.push(+v.toFixed(2));
-  return out;
-}
+let F = null, ST = [], TR = {}, objs = [], tool = "isobar", taps = [], cur = null, lastTap = 0, showAnswer = false;
+let errMarks = [], inspected = new Set(), stepIdx = 0, stepsDone = new Set(), hintTarget = null, IMG = null, quizMarks = [];
+const RESULT0 = '<span class="small">Draw, then check. Mistakes are listed here with numbers and marked on the map with the same numbers.</span>';
 
-function contourSegs(a, L) {       // marching squares → list of [x1,y1,x2,y2] in lon/lat
-  const segs = [];
-  for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) {
-    const z = [a[j][i], a[j][i + 1], a[j + 1][i + 1], a[j + 1][i]];
-    const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
-    const pts = [];
-    for (let e = 0; e < 4; e++) {
-      const z1 = z[e], z2 = z[(e + 1) % 4];
-      if ((z1 < L) !== (z2 < L)) {
-        const t = (L - z1) / (z2 - z1), p1 = p[e], p2 = p[(e + 1) % 4];
-        pts.push([LON0 + p1[0] + t * (p2[0] - p1[0]), LAT0 + p1[1] + t * (p2[1] - p1[1])]);
-      }
-    }
-    if (pts.length === 2) segs.push([...pts[0], ...pts[1]]);
-    else if (pts.length === 4) {
-      const c = (z[0] + z[1] + z[2] + z[3]) / 4;
-      if ((c < L) === (z[0] < L)) { segs.push([...pts[0], ...pts[1]], [...pts[2], ...pts[3]]); }
-      else { segs.push([...pts[0], ...pts[3]], [...pts[1], ...pts[2]]); }
-    }
-  }
-  return segs;
-}
-
-function drawContours(a, L, color, width, dash, label) {
-  const segs = contourSegs(a, L);
-  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
-  ctx.beginPath();
-  for (const s of segs) { ctx.moveTo(X(s[0]), Y(s[1])); ctx.lineTo(X(s[2]), Y(s[3])); }
-  ctx.stroke(); ctx.setLineDash([]);
-  if (label && segs.length) {
-    ctx.font = "bold 11px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    const every = Math.max(25, Math.floor(segs.length / 3));
-    for (let k = Math.floor(every / 2); k < segs.length; k += every) {
-      const s = segs[k], x = X((s[0] + s[2]) / 2), y = Y((s[1] + s[3]) / 2);
-      const w = ctx.measureText(label).width + 4;
-      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(x - w / 2, y - 7, w, 14);
-      ctx.fillStyle = color === "gold" ? "#a08000" : color; ctx.fillText(label, x, y);
-    }
-  }
-}
-
-function barb(x, y, u, v) {          // wind barb from the station, pointing upwind
-  const spd = Math.round(Math.hypot(u, v) * KT / 5) * 5;
-  if (spd < 3) { ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.stroke(); return; }
-  const len = 24, dx = -u / Math.hypot(u, v), dy = v / Math.hypot(u, v);
-  const ex = x + dx * len, ey = y + dy * len, px = -dy, py = dx;    // perpendicular
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey);
-  let s = spd, pos = 0;
-  const at = d => [ex - dx * d, ey - dy * d];
-  while (s >= 50) { const [a1, b1] = at(pos), [a2, b2] = at(pos + 6);
-    ctx.moveTo(a1, b1); ctx.lineTo(a1 + px * 10, b1 + py * 10); ctx.lineTo(a2, b2); pos += 7; s -= 50; }
-  while (s >= 10) { const [a1, b1] = at(pos); ctx.moveTo(a1, b1); ctx.lineTo(a1 + px * 10 + dx * 3, b1 + py * 10 + dy * 3); pos += 4; s -= 10; }
-  if (s >= 5) { if (pos === 0) pos = 4; const [a1, b1] = at(pos); ctx.moveTo(a1, b1); ctx.lineTo(a1 + px * 5 + dx * 1.5, b1 + py * 5 + dy * 1.5); }
-  ctx.stroke();
-}
-
-function extrema(a) {
-  const out = [], r = 4;
-  for (let j = r; j < NY - r; j++) for (let i = r; i < NX - r; i++) {
-    let mx = true, mn = true; const z = a[j][i];
-    for (let jj = j - r; jj <= j + r; jj++) for (let ii = i - r; ii <= i + r; ii++) {
-      if (a[jj][ii] > z) mx = false; if (a[jj][ii] < z) mn = false;
-    }
-    if (mx) out.push([LON0 + i, LAT0 + j, "H"]); if (mn) out.push([LON0 + i, LAT0 + j, "L"]);
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------- state
-let F, ST, showAnswer = false, mode = "contour";
-let lines = {contour: [], isotherm: []};      // each: array of [lon,lat]
-let cur = null, taps = [], lastTap = 0;
-
-function render(forPrint) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
-  // frame and graticule
-  ctx.strokeStyle = "#e3e7ee"; ctx.lineWidth = 1; ctx.font = "11px Arial"; ctx.fillStyle = "#555";
-  ctx.textAlign = "center"; ctx.textBaseline = "top";
-  for (let lo = -20; lo <= 50; lo += 10) { ctx.beginPath(); ctx.moveTo(X(lo), Y(LAT0)); ctx.lineTo(X(lo), Y(LAT1)); ctx.stroke(); ctx.fillText(lo + "°", X(lo), Y(LAT0) + 6); }
-  ctx.textAlign = "right"; ctx.textBaseline = "middle";
-  for (let la = 30; la <= 65; la += 5) { ctx.beginPath(); ctx.moveTo(X(LON0), Y(la)); ctx.lineTo(X(LON1), Y(la)); ctx.stroke(); ctx.fillText(la + "°N", X(LON0) - 6, Y(la)); }
-  const L = LEVELS[F.level];
-  if (showAnswer) {
-    if (F.level === "850") {                          // temperature advection shading
-      for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) {
-        const la = LAT0 + j, dx = RE * Math.cos(rad(la)) * rad(1), dy = RE * rad(1);
-        const adv = -(F.u[j][i] * (F.temp[j][i + 1] - F.temp[j][i - 1]) / (2 * dx) + F.v[j][i] * (F.temp[j + 1][i] - F.temp[j - 1][i]) / (2 * dy)) * 86400;
-        const m = Math.abs(adv); if (m < 1) continue;
-        const a = m < 4 ? 0.12 : m < 8 ? 0.22 : 0.33;
-        ctx.fillStyle = adv < 0 ? `rgba(44,111,187,${a})` : `rgba(192,57,43,${a})`;
-        ctx.fillRect(X(LON0 + i - 0.5), Y(la + 0.5), SX, SY);
-      }
-    }
-    if (F.level === "300") {                          // isotachs ≥ 60 kt
-      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-        const s = Math.hypot(F.u[j][i], F.v[j][i]) * KT; if (s < 60) continue;
-        const a = s < 80 ? 0.2 : s < 100 ? 0.35 : s < 120 ? 0.5 : 0.65;
-        ctx.fillStyle = `rgba(230,126,34,${a})`; ctx.fillRect(X(LON0 + i - 0.5), Y(LAT0 + j + 0.5), SX, SY);
-      }
-    }
-    for (const lv of levelsIn(F.val, L.base, L.step)) drawContours(F.val, lv, "#111", 2, null, String(lv));
-    if (F.temp) for (const t of levelsIn(F.temp, 0, 2.5)) {
-      const c = ISO_COL[String(t)];
-      drawContours(F.temp, t, c || "red", c ? 2.2 : 1.1, c ? null : [6, 4], String(t));
-    }
-    ctx.font = "bold 22px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    for (const [lo, la, k] of extrema(F.val)) { ctx.fillStyle = k === "H" ? "blue" : "red"; ctx.fillText(k, X(lo), Y(la)); }
-  }
-  // stations
-  ctx.lineWidth = 1; ctx.strokeStyle = "#333"; ctx.font = "11px Arial"; ctx.textBaseline = "alphabetic";
-  for (const s of ST) {
-    const x = X(s.lon), y = Y(s.lat);
-    ctx.strokeStyle = "#333"; barb(x, y, s.u, s.v);
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-    ctx.textAlign = "left"; ctx.fillStyle = "#1f3a68";
-    const txt = F.level === "surface" ? String(Math.round(s.val * 10) % 1000).padStart(3, "0") : Math.round(s.val).toString();
-    ctx.fillText(txt, x + 5, y - 4);
-    if (s.t !== null) { ctx.textAlign = "right"; ctx.fillStyle = "#b03a2e"; ctx.fillText(Math.round(s.t).toString(), x - 5, y - 4); }
-  }
-  ctx.strokeStyle = "#333"; ctx.lineWidth = 1.2; ctx.strokeRect(X(LON0), Y(LAT1), PW, PH);
-  if (forPrint) return;
-  // user lines
-  const drawLine = (pts, iso) => { if (pts.length < 2) return;
-    ctx.strokeStyle = iso ? "#e0218a" : "#6a1b9a"; ctx.lineWidth = iso ? 2 : 2.6; ctx.setLineDash(iso ? [8, 5] : []);
-    ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Y(pts[0][1])); for (const p of pts.slice(1)) ctx.lineTo(X(p[0]), Y(p[1])); ctx.stroke(); ctx.setLineDash([]); };
-  for (const l of lines.contour) drawLine(l, false);
-  for (const l of lines.isotherm) drawLine(l, true);
-  if (cur) drawLine(cur, mode === "isotherm");
-  if (taps.length) { drawLine(taps, mode === "isotherm");
-    ctx.fillStyle = mode === "isotherm" ? "#e0218a" : "#6a1b9a";
-    for (const p of taps) { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 3.5, 0, 2 * Math.PI); ctx.fill(); } }
-}
-
-function setTask() {
-  const L = LEVELS[F.level];
-  let h = `<b>${L.title} – ${showAnswer ? "CEVAP ANAHTARI" : "ÇALIŞMA KÂĞIDI"}</b> (durum: ${document.getElementById("scenario").selectedOptions[0].text}, harita no ${F.seed})<br>${L.task}`;
-  if (F.temp) h += "<br>İzotermler 2,5 °C aralıkla: 0 ve −20 mavi, −25 yeşil, −30 sarı, −35 kahverengi, −40 siyah; diğerleri kırmızı kesikli.";
-  if (F.level === "surface") h += "<br>İstasyon basıncı kodlu: 124 = 1012,4 hPa; 978 = 997,8 hPa.";
-  if (showAnswer && F.level === "850") h += "<br>Gölgeleme: <span style='color:#2c6fbb'>mavi = soğuk adveksiyon</span>, <span style='color:#c0392b'>kırmızı = sıcak adveksiyon</span>.";
-  if (showAnswer && F.level === "300") h += "<br>Turuncu gölgeleme: jet (≥60 kt, 20 kt aralıkla koyulaşır).";
-  document.getElementById("task").innerHTML = h;
-}
+function lvl() { return $("level").value; }
+function fillScen() { const s = $("scenario"), l = lvl(); s.innerHTML = "";
+  (l === "surface" ? SCEN.surface : l === "image" ? [["img","—"]] : SCEN.upper).forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; s.appendChild(o); }); }
+function levelsIn(a, base, step) { let mn = Infinity, mx = -Infinity; for (const r of a) for (const z of r) { if (z < mn) mn = z; if (z > mx) mx = z; }
+  const out = []; for (let v = base + step * Math.ceil((mn - base) / step); v <= mx; v += step) out.push(+v.toFixed(2)); return out; }
 
 function newMap(keepSeed) {
-  const level = document.getElementById("level").value, sc = document.getElementById("scenario").value;
-  const seed = keepSeed ? F.seed : Math.floor(Math.random() * 100000);
-  F = makeField(level, sc, seed); ST = makeStations(F);
-  lines = {contour: [], isotherm: []}; taps = []; cur = null; showAnswer = false;
-  document.getElementById("answer").textContent = "Cevabı göster";
-  document.getElementById("result").innerHTML = "";
-  setMode("contour"); setTask(); render();
+  const l = lvl(); $("imgrow").style.display = l === "image" ? "flex" : "none"; showLevelInfo();
+  objs = []; taps = []; cur = null; errMarks = []; inspected = new Set(); stepIdx = 0; stepsDone = new Set(); showAnswer = false; quizMarks = [];
+  $("answer").textContent = "Show answer"; $("result").innerHTML = RESULT0;
+  if (l === "image") { F = {level:"image"}; ST = []; TR = {}; buildSteps(); setTask(); render(); return; }
+  const seed = keepSeed && F && F.seed ? F.seed : Math.floor(Math.random() * 100000), sc = $("scenario").value;
+  F = l === "surface" ? makeSurface(sc, seed) : makeUpper(l, sc, seed);
+  ST = makeStations(F);
+  const L = LEVELS[l];
+  TR = {ext: extrema(F.val), levels: levelsIn(F.val, L.base, L.step), tlevels: levelsIn(F.temp, 0, 2.5), tmin: Math.min(...ST.map(s => s.t))};
+  if (l !== "surface") { TR.troughs = axes(F.val, "trough", L.step); TR.ridges = axes(F.val, "ridge", L.step); }
+  TR.adv = grid((lo, la) => { const i = lo - LON0, j = la - LAT0; if (i < 1 || j < 1 || i > NX - 2 || j > NY - 2) return 0;
+    const dx = RE * Math.cos(rad(la)) * rad(1), dy = RE * rad(1);
+    return -(F.u[j][i] * (F.temp[j][i + 1] - F.temp[j][i - 1]) / (2 * dx) + F.v[j][i] * (F.temp[j + 1][i] - F.temp[j - 1][i]) / (2 * dy)) * 86400; });
+  TR.spd = grid((lo, la) => Math.hypot(F.u[la - LAT0][lo - LON0], F.v[la - LAT0][lo - LON0]) * KT);
+  const base = TR.levels.includes(L.base) ? L.base : TR.levels.reduce((b, v) => Math.abs(v - L.base) < Math.abs(b - L.base) ? v : b, TR.levels[0]);
+  hintTarget = base; TR.base = base; $("tkind").value = "val"; updTarget();
+  buildSteps(); setTask(); render();
+}
+function updTarget() { $("tval").textContent = hintTarget === null ? "–" : hintTarget + ($("tkind").value === "temp" ? " °C" : " " + (F && LEVELS[F.level] ? LEVELS[F.level].unit : "")); }
+
+// ================================================================ STEPS
+const STEPS = {
+  surface: [
+    {h:"1. Get to know the stations", b:"Use <b>🔍 Inspect</b> on at least 3 stations: decode the pressure code (124 → 1012.4), wind direction/speed, T, Td, tendency, weather. <div class='tip'>Code &lt; 500 → prefix 10, ≥ 500 → prefix 9. The wind shaft points to where the wind comes <b>from</b>.</div>", check:"inspect"},
+    {h:"2. Extremes: H and L", b:"Find the groups of lowest and highest codes. Click the centres with the <b>L</b> and <b>H</b> tools (the central value is written automatically). <div class='tip'>Wind hint: anticlockwise circulation around the low. The strongest pressure fall is ahead of the low.</div>", check:"hl"},
+    {h:"3. Base isobar", b:"Draw the base value first with the <b>Isobar</b> tool. The target value is in the <b>Hint layers</b> card (◀ ▶). If stuck, turn on <b>colour stations</b> and <b>crossing points</b>: red stations are above the target, blue below; your line goes between them. <div class='tip'>Keep higher values on your right. A line never ends inside the map: it closes or runs to the edge.</div>", check:"base"},
+    {h:"4. Other isobars (4 hPa)", b:"Continue outward from the base in ±4 hPa steps. Closed rings around the low. Where a front crosses, <b>kink the isobars into a V</b> (point toward high pressure).", check:"iso"},
+    {h:"5. Locate and draw the fronts", b:"Turn on <b>colour by temperature</b>. Four signs: temperature/dew-point jump, wind shift (SW → NW), isobar kink, tendency (− ahead, + behind). Cold front on the <b>warm edge of the gradient</b>; warm front on the northern edge of the warm sector; occlusion from the low centre to the triple point. Symbols must face the direction of motion.", check:"fronts"},
+    {h:"6. Interpret: ahead of / behind the front", b:"Answer the questions for the stations marked <b>A, B, C</b> on the map.", check:"interpret"},
+  ],
+  "850": [
+    {h:"1. 150 gpdm base contour", b:"Draw the base value with the Isobar/Contour tool (target in the hint card).", check:"base"},
+    {h:"2. Other contours (3 gpdm)", b:"147, 153, 156… Wind parallel to contours, low on the left.", check:"iso"},
+    {h:"3. Isotherms (2.5 °C)", b:"<b>Isotherm</b> tool: your line is coloured automatically by its value (0 blue, −20 blue, −25 green…). Find 0 °C first.", check:"isot"},
+    {h:"4. Advection analysis", b:"Where contours cross isotherms: wind blowing from cold to warm → <b>CAA</b>, from warm to cold → <b>WAA</b>. Put the stamps on the strongest areas. <div class='tip'>Small boxes = strong advection. Parallel lines = no advection.</div>", check:"adv"},
+  ],
+  "700": [
+    {h:"1. Base contour", b:"Draw the base value (target in the hint card).", check:"base"},
+    {h:"2. Other contours (6 gpdm)", b:"Follow the wave pattern.", check:"iso"},
+    {h:"3. Isotherms (2.5 °C)", b:"The Isotherm tool applies the course colours automatically.", check:"isot"},
+    {h:"4. Trough and ridge axes", b:"With the <b>Trough</b> tool join the points where contours dip furthest south (cyclonic curvature); with the <b>Ridge</b> tool the points where they bulge furthest north. <div class='tip'>Ahead of (east of) the trough = ascent, bad weather. Name any cut-off low / omega block.</div>", check:"axes"},
+  ],
+  "300": [
+    {h:"1. 900 gpdm base contour", b:"Draw the base value.", check:"base"},
+    {h:"2. Other contours (6 gpdm)", b:"Contours crowd together in the jet region.", check:"iso"},
+    {h:"3. Isotherms (2.5 °C)", b:"With auto colour: −40 black, −35 brown, −30 yellow…", check:"isot"},
+    {h:"4. Jet analysis", b:"With the <b>Jet axis</b> tool draw an arrow along the band of tightest contours; click the fastest point (jet core) with <b>J</b>. <div class='tip'>Isotachs start at 60 kt, every 20 kt. Right entrance + left exit = divergence.</div>", check:"jet"},
+  ],
+};
+STEPS["500"] = STEPS["700"];
+function buildSteps() {
+  const ol = $("steps"); ol.innerHTML = "";
+  const list = F && F.level !== "image" ? STEPS[F.level] : null;
+  $("stepcard").style.display = list ? "" : "none"; if (!list) return;
+  list.forEach((s, k) => { const li = document.createElement("li");
+    li.className = (k === stepIdx ? "cur " : "") + (stepsDone.has(k) ? "done" : "");
+    li.innerHTML = `<div class="h">${s.h}</div><div class="b">${s.b}<div class="row"><button class="primary" data-chk="${k}">Check this step</button>${k < list.length - 1 ? `<button data-next="${k}">Next step ▶</button>` : ""}</div><div id="iq${k}"></div></div>`;
+    li.querySelector(".h").onclick = () => { stepIdx = k; buildSteps(); onStep(); };
+    ol.appendChild(li); });
+  ol.querySelectorAll("[data-chk]").forEach(b => b.onclick = e => { e.stopPropagation(); runCheck(list[+b.dataset.chk].check, +b.dataset.chk); });
+  ol.querySelectorAll("[data-next]").forEach(b => b.onclick = e => { e.stopPropagation(); stepIdx = +b.dataset.next + 1; buildSteps(); onStep(); });
+  if (list[stepIdx] && list[stepIdx].check === "interpret") buildInterpret();
+}
+function onStep() { const s = STEPS[F.level][stepIdx];
+  const toolFor = {inspect:"inspect", hl:"L", base:"isobar", iso:"isobar", fronts:"cold", isot:"isotherm", adv:"CA", axes:"trough", jet:"jet"}[s.check];
+  if (toolFor) setTool(toolFor);
+  if (s.check === "isot") { $("tkind").value = "temp"; hintTarget = 0; updTarget(); }
+  if (s.check === "base" || s.check === "iso") { $("tkind").value = "val"; if (s.check === "base") hintTarget = TR.base; updTarget(); }
+  if (s.check === "fronts") $("h_temp").checked = true;
+  setTask(); render(); }
+
+function buildInterpret() {
+  const box = $("iq" + stepIdx); if (!box || !F || F.level !== "surface") return;
+  const cand = {A:null, B:null, C:null};
+  for (const s of ST) { const dc = pdist([s.lon, s.lat], F.cfx).s, wr = pdist([s.lon, s.lat], F.wf), dw = -pdist([s.lon, s.lat], F.wfx).s, cr = pdist([s.lon, s.lat], F.cf);
+    if (!cand.A && dw < -1 && wr.d < 4 && wr.t > 0.15 && wr.t < 0.85) cand.A = s;
+    if (!cand.B && bilinear(F.S, s.lon, s.lat) > 0.85 && cr.t < 0.7 && dc > 1.5) cand.B = s;
+    if (!cand.C && dc < -2 && dc > -5 && cr.t > 0.1 && cr.t < 0.7) cand.C = s; }
+  quizMarks = Object.entries(cand).filter(e => e[1]).map(([k, s]) => [k, s]); render();
+  const Q = [
+    {q:"Which station has falling pressure, continuous rain over a wide area and still-cool air (ahead of the warm front)?", a:"A"},
+    {q:"Which station is in the warm sector (mild, moist mT air, S–SW wind, cloudy, possible drizzle)?", a:"B"},
+    {q:"Which station is behind the cold front (rising pressure, NW wind, cold dry air, showers, good visibility)?", a:"C"},
+  ];
+  box.innerHTML = Q.map((q, k) => `<p style="margin:8px 0 2px">${q.q}</p><div class="row">${["A","B","C"].map(o => `<button data-q="${k}" data-o="${o}">${o}</button>`).join("")}<span id="iqr${k}" class="small"></span></div>`).join("");
+  box.querySelectorAll("button[data-q]").forEach(b => b.onclick = e => { e.stopPropagation(); const q = Q[+b.dataset.q], ok = b.dataset.o === q.a;
+    $("iqr" + b.dataset.q).innerHTML = ok ? "<span class='good'>✓ Correct</span>" : `<span class='bad'>✗ The answer is ${q.a}</span>`;
+    if (ok && Q.every((qq, k) => ($("iqr" + k).textContent || "").startsWith("✓"))) { stepsDone.add(stepIdx); } });
 }
 
-function setMode(m) {
-  if (m === "isotherm" && !F.temp) { document.getElementById("mode").textContent = "Yer haritasında izoterm yok – izobar çiz."; m = "contour"; }
-  else document.getElementById("mode").textContent = m === "contour" ? "Mod: kontur / izobar (senin çizgin mor)" : "Mod: izoterm (senin çizgin pembe kesikli)";
-  finishTaps(); mode = m;
-  document.getElementById("m_contour").classList.toggle("on", m === "contour");
-  document.getElementById("m_iso").classList.toggle("on", m === "isotherm");
+// ================================================================ RENDER
+function drawPoly(pts, color, width, dash) {
+  if (pts.length < 2) return; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Y(pts[0][1])); for (const p of pts.slice(1)) ctx.lineTo(X(p[0]), Y(p[1])); ctx.stroke(); ctx.setLineDash([]); }
+function dashOf(d, w) { return d === "dash" ? [9 + w, 6] : d === "dot" ? [1, 4 + w] : []; }
+function frontSymbols(c, sp, type, flip, bw, alpha) {
+  const col = {cold:"#1f5fd6", warm:"#d62828", occ:"#7b2fa8"};
+  let acc = 0, next = 14, k = 0; const sp2 = 34;
+  c.save(); c.globalAlpha = alpha || 1;
+  if (type === "stat") {
+    for (let i = 0; i < sp.length - 1; i++) { const a = sp[i], b = sp[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      let s = 0; while (s < L) { const seg = Math.floor((acc + s) / sp2) % 2, e = Math.min(L, s + (sp2 - (acc + s) % sp2));
+        c.strokeStyle = bw ? "#000" : seg ? "#d62828" : "#1f5fd6"; c.lineWidth = 2.6; c.beginPath();
+        c.moveTo(a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L); c.lineTo(a[0] + (b[0] - a[0]) * e / L, a[1] + (b[1] - a[1]) * e / L); c.stroke(); s = e; }
+      acc += L; }
+    acc = 0;
+  } else { c.strokeStyle = bw ? "#000" : col[type]; c.lineWidth = 2.6; c.lineJoin = "round"; c.beginPath(); c.moveTo(...sp[0]); for (const p of sp.slice(1)) c.lineTo(...p); c.stroke(); }
+  for (let i = 0; i < sp.length - 1; i++) {
+    const a = sp[i], b = sp[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue;
+    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; let nx = uy, ny = -ux; if (flip) { nx = -nx; ny = -ny; }
+    while (next <= acc + L) {
+      const s = next - acc, cx = a[0] + ux * s, cy = a[1] + uy * s;
+      const kind = type === "cold" ? "tri" : type === "warm" ? "semi" : (k % 2 ? "semi" : "tri");
+      let snx = nx, sny = ny;
+      if (type === "stat" && kind === "semi") { snx = -nx; sny = -ny; }
+      c.fillStyle = bw ? "#000" : type === "occ" ? col.occ : kind === "tri" ? col.cold : col.warm;
+      if (kind === "tri") { const h = 9; c.beginPath(); c.moveTo(cx - ux * h * 0.8, cy - uy * h * 0.8); c.lineTo(cx + ux * h * 0.8, cy + uy * h * 0.8); c.lineTo(cx + snx * h * 1.2, cy + sny * h * 1.2); c.closePath(); c.fill(); }
+      else { const r = 6.5, an = Math.atan2(sny, snx); c.beginPath(); c.arc(cx, cy, r, an - Math.PI / 2, an + Math.PI / 2, false); c.closePath(); c.fill(); }
+      next += sp2; k++;
+    }
+    acc += L;
+  }
+  c.restore();
+}
+function drawZigzag(pts, color, w) { if (pts.length < 2) return; const sp = pts.map(p => [X(p[0]), Y(p[1])]); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...sp[0]);
+  let acc = 0, k = 0; for (let i = 0; i < sp.length - 1; i++) { const a = sp[i], b = sp[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue; const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    for (let s = (8 - acc % 8); s < L; s += 8) { const o = (k++ % 2 ? 5 : -5); ctx.lineTo(a[0] + ux * s - uy * o, a[1] + uy * s + ux * o); } acc += L; ctx.lineTo(...b); } ctx.stroke(); }
+function drawArrowLine(pts, color, w) { drawPoly(pts, color, w); const n = pts.length; if (n < 2) return; const a = [X(pts[n - 2][0]), Y(pts[n - 2][1])], b = [X(pts[n - 1][0]), Y(pts[n - 1][1])];
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(...b); ctx.lineTo(b[0] - 16 * Math.cos(ang - 0.4), b[1] - 16 * Math.sin(ang - 0.4)); ctx.lineTo(b[0] - 16 * Math.cos(ang + 0.4), b[1] - 16 * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill(); }
+function contourSegs(a, L) { const segs = [];
+  for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const z = [a[j][i], a[j][i + 1], a[j + 1][i + 1], a[j + 1][i]], p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], pts = [];
+    for (let e = 0; e < 4; e++) { const z1 = z[e], z2 = z[(e + 1) % 4]; if ((z1 < L) !== (z2 < L)) { const t = (L - z1) / (z2 - z1), p1 = p[e], p2 = p[(e + 1) % 4]; pts.push([LON0 + p1[0] + t * (p2[0] - p1[0]), LAT0 + p1[1] + t * (p2[1] - p1[1])]); } }
+    if (pts.length === 2) segs.push([...pts[0], ...pts[1]]);
+    else if (pts.length === 4) { const c = (z[0] + z[1] + z[2] + z[3]) / 4; if ((c < L) === (z[0] < L)) segs.push([...pts[0], ...pts[1]], [...pts[2], ...pts[3]]); else segs.push([...pts[0], ...pts[3]], [...pts[1], ...pts[2]]); } }
+  return segs; }
+function drawContours(a, L, color, width, dash, label, alpha) { const segs = contourSegs(a, L);
+  ctx.save(); ctx.globalAlpha = alpha || 1; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.beginPath();
+  for (const s of segs) { ctx.moveTo(X(s[0]), Y(s[1])); ctx.lineTo(X(s[2]), Y(s[3])); } ctx.stroke(); ctx.setLineDash([]);
+  if (label && segs.length) { ctx.font = "bold 11px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const every = Math.max(25, Math.floor(segs.length / 3));
+    for (let k = Math.floor(every / 2); k < segs.length; k += every) { const s = segs[k], x = X((s[0] + s[2]) / 2), y = Y((s[1] + s[3]) / 2), w = ctx.measureText(label).width + 4;
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(x - w / 2, y - 7, w, 14); ctx.fillStyle = color; ctx.fillText(label, x, y); } }
+  ctx.restore(); }
+function isoColor(t) { return ISO_COL[String(t)] || "#d62828"; }
+function smoothPts(pts) { if (pts.length < 3) return pts; let p = pts;
+  for (let it = 0; it < 2; it++) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; q.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]); } q.push(p[p.length - 1]); p = q; }
+  return p; }
+
+function render(forPrint) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!F) return;
+  if (F.level === "image") {
+    if (IMG) { const r = Math.min(PW / IMG.width, PH / IMG.height); ctx.drawImage(IMG, X(LON0), Y(LAT1), IMG.width * r, IMG.height * r); }
+    else { ctx.fillStyle = "#888"; ctx.font = "16px Arial"; ctx.textAlign = "center"; ctx.fillText("Upload a map image on the right (e.g. the blank map from your assignment), then draw on it with all tools.", cv.width / 2, cv.height / 2); }
+  } else {
+    ctx.fillStyle = "#fbfcfe"; ctx.fillRect(X(LON0), Y(LAT1), PW, PH);
+    ctx.strokeStyle = "#e1e6ee"; ctx.lineWidth = 1; ctx.font = "11px Arial"; ctx.fillStyle = "#555"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let lo = -20; lo <= 50; lo += 10) { ctx.beginPath(); ctx.moveTo(X(lo), Y(LAT0)); ctx.lineTo(X(lo), Y(LAT1)); ctx.stroke(); ctx.fillText(lo + "°", X(lo), Y(LAT0) + 5); }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let la = 30; la <= 65; la += 5) { ctx.beginPath(); ctx.moveTo(X(LON0), Y(la)); ctx.lineTo(X(LON1), Y(la)); ctx.stroke(); ctx.fillText(la + "°N", X(LON0) - 5, Y(la)); }
+    if (showAnswer) drawAnswer();
+    if ($("h_temp").checked && F.level === "surface") for (const s of ST) { const t = Math.max(0, Math.min(1, (s.t - (TR.tmin ?? -5)) / 25));
+      ctx.fillStyle = `hsla(${240 - 240 * t},80%,55%,0.28)`; ctx.beginPath(); ctx.arc(X(s.lon), Y(s.lat), 15, 0, 2 * Math.PI); ctx.fill(); }
+    drawHints(); drawStations(); }
+  ctx.strokeStyle = "#333"; ctx.lineWidth = 1.2; ctx.strokeRect(X(LON0), Y(LAT1), PW, PH);
+  if (forPrint === "blank") return;
+  drawObjs();
+  if (forPrint) return;
+  if (taps.length) { drawPoly(taps, "#7b2fa8", 2, [4, 4]); ctx.fillStyle = "#7b2fa8"; for (const p of taps) { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 3.5, 0, 2 * Math.PI); ctx.fill(); } }
+  if (cur) drawPoly(cur, "#7b2fa8", 2);
+  for (const [k, s] of quizMarks) { ctx.font = "bold 20px Arial"; ctx.fillStyle = "#7b2fa8"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#7b2fa8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(s.lon), Y(s.lat), 22, 0, 2 * Math.PI); ctx.stroke(); ctx.fillText(k, X(s.lon) + 28, Y(s.lat) - 18); }
+  if ($("showerr").checked) errMarks.forEach((m, k) => { ctx.strokeStyle = m.c || "#c0392b"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(X(m.p[0]), Y(m.p[1]), 13, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = m.c || "#c0392b"; ctx.font = "bold 13px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(k + 1, X(m.p[0]) + 18, Y(m.p[1]) - 14); });
+}
+function drawAnswer() {
+  if (F.level === "850") for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const adv = TR.adv[j][i], m = Math.abs(adv); if (m < 1) continue;
+    const a = m < 4 ? 0.12 : m < 8 ? 0.22 : 0.33; ctx.fillStyle = adv < 0 ? `rgba(44,111,187,${a})` : `rgba(192,57,43,${a})`; ctx.fillRect(X(LON0 + i - 0.5), Y(LAT0 + j + 0.5), SX, SY); }
+  if (F.level === "300") for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const s = TR.spd[j][i]; if (s < 60) continue;
+    ctx.fillStyle = `rgba(230,126,34,${s < 80 ? 0.18 : s < 100 ? 0.32 : s < 120 ? 0.46 : 0.6})`; ctx.fillRect(X(LON0 + i - 0.5), Y(LAT0 + j + 0.5), SX, SY); }
+  for (const lv of TR.levels) drawContours(F.val, lv, "#111", F.level === "surface" ? 1.6 : 2, null, String(lv), 0.75);
+  for (const t of TR.tlevels) { if (F.level === "surface" && t % 5) continue; const c = ISO_COL[String(t)]; drawContours(F.temp, t, F.level === "surface" ? "#d62828" : isoColor(t), c ? 2 : 1.1, c ? null : [6, 4], t + "°", F.level === "surface" ? 0.35 : 0.8); }
+  if (F.level === "surface") for (const f of F.fronts) frontSymbols(ctx, f.pts.map(p => [X(p[0]), Y(p[1])]), f.type, false, false, 0.55);
+  if (TR.troughs) { TR.troughs.forEach(c => drawPoly(c, "rgba(139,69,19,0.7)", 3.5, [12, 7])); TR.ridges.forEach(c => drawZigzag(c, "rgba(31,95,214,0.7)", 2.5)); }
+  ctx.font = "bold 24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const [lo, la, k, z] of TR.ext) { ctx.fillStyle = k === "H" ? "rgba(31,95,214,0.8)" : "rgba(214,40,40,0.8)"; ctx.fillText(k, X(lo), Y(la));
+    if (F.level === "surface") { ctx.font = "bold 13px Arial"; ctx.fillText(Math.round(z), X(lo), Y(la) + 18); ctx.font = "bold 24px Arial"; } }
+}
+function drawHints() {
+  if (hintTarget === null || F.level === "image") return;
+  const key = $("tkind").value === "temp" ? "t" : "val";
+  if ($("h_side").checked) for (const s of ST) { const d = s[key] - hintTarget; ctx.strokeStyle = d > 0 ? "rgba(214,40,40,0.9)" : "rgba(31,95,214,0.9)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(X(s.lon), Y(s.lat), 9, 0, 2 * Math.PI); ctx.stroke(); }
+  if ($("h_cross").checked) { ctx.fillStyle = "#e67e22";
+    for (let a = 0; a < ST.length; a++) for (let b = a + 1; b < ST.length; b++) { const A = ST[a], B = ST[b];
+      if (ddist([A.lon, A.lat], [B.lon, B.lat]) > 6.2) continue; const va = A[key], vb = B[key];
+      if ((va - hintTarget) * (vb - hintTarget) >= 0) continue; const t = (hintTarget - va) / (vb - va), lo = A.lon + t * (B.lon - A.lon), la = A.lat + t * (B.lat - A.lat);
+      ctx.save(); ctx.translate(X(lo), Y(la)); ctx.rotate(Math.PI / 4); ctx.fillRect(-3.5, -3.5, 7, 7); ctx.restore(); } }
+}
+function drawStations() {
+  const sfc = F.level === "surface";
+  ctx.lineWidth = 1; ctx.font = "10.5px Arial";
+  for (const s of ST) { const x = X(s.lon), y = Y(s.lat);
+    ctx.strokeStyle = "#333"; ctx.fillStyle = "#333"; ctx.lineWidth = 1; barbDir(ctx, x, y, s.dd, s.ff, 22);
+    if (sfc) cloudCircle(ctx, x, y, 3.8, s.n); else { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "right"; ctx.fillStyle = "#b03a2e"; ctx.fillText(Math.round(s.t), x - 5, y - 4);
+    ctx.textAlign = "left"; ctx.fillStyle = "#173a6a"; ctx.fillText(sfc ? pcode(s.val) : Math.round(s.val), x + 5, y - 4);
+    if (sfc) { ctx.textBaseline = "top"; ctx.textAlign = "right"; ctx.fillStyle = "#1e8449"; ctx.fillText(s.td, x - 5, y + 3);
+      ctx.textAlign = "left"; ctx.fillStyle = "#666"; const a = Math.round(s.tend * 10); ctx.fillText((a > 0 ? "+" : a < 0 ? "−" : "") + String(Math.abs(a)).padStart(2, "0"), x + 5, y + 3);
+      if (s.w) wxSymbol(ctx, x - 16, y - 1, s.w); }
+    if (inspected.has(s)) { ctx.strokeStyle = "#7b2fa8"; ctx.lineWidth = 1.5; ctx.strokeRect(x - 20, y - 16, 44, 32); }
+  }
+}
+function drawObjs() {
+  const bw = $("bw").checked, sfc = F.level === "surface";
+  for (const o of objs) {
+    if (o.pts) {
+      const sp = o.pts.map(p => [X(p[0]), Y(p[1])]);
+      if (["cold","warm","occ","stat"].includes(o.type)) frontSymbols(ctx, sp, o.type, o.flip, bw);
+      else if (o.type === "trough") drawPoly(o.pts, sfc ? "#000" : "#8b4513", sfc ? 2.8 : 3.5, sfc ? [] : [12, 7]);
+      else if (o.type === "ridge") drawZigzag(o.pts, "#1f5fd6", 2.5);
+      else if (o.type === "jet") drawArrowLine(o.pts, "#e67e22", 4);
+      else { const auto = o.type === "isotherm" && $("autocol").checked && o.level !== undefined;
+        const col = auto ? isoColor(o.level) : o.color;
+        const dash = auto ? (ISO_COL[String(o.level)] ? [] : [8, 5]) : dashOf(o.dash, o.width);
+        if (o.grades && $("showerr").checked) { for (let i = 0; i < o.dense.length - 1; i++) { ctx.strokeStyle = ["#1e8449", "#e0a800", "#c0392b"][o.grades[i]]; ctx.lineWidth = o.width + 3.5; ctx.globalAlpha = 0.35;
+            ctx.beginPath(); ctx.moveTo(X(o.dense[i][0]), Y(o.dense[i][1])); ctx.lineTo(X(o.dense[i + 1][0]), Y(o.dense[i + 1][1])); ctx.stroke(); } ctx.globalAlpha = 1; }
+        drawPoly(o.pts, col, o.width, dash);
+        if ($("autolab").checked && o.level !== undefined) { ctx.font = "bold 12px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          for (const p of [o.pts[0], o.pts[o.pts.length - 1]]) { const lab = o.type === "isotherm" ? o.level + "°" : String(o.level), w = ctx.measureText(lab).width + 6;
+            ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillRect(X(p[0]) - w / 2, Y(p[1]) - 8, w, 16); ctx.fillStyle = col; ctx.fillText(lab, X(p[0]), Y(p[1])); } } }
+    } else {
+      const x = X(o.p[0]), y = Y(o.p[1]); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if (o.type === "H" || o.type === "L") { const col = bw ? "#000" : o.type === "H" ? "#1f5fd6" : "#d62828";
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.stroke();
+        ctx.fillStyle = col; ctx.font = "bold 26px Arial"; ctx.fillText(o.type, x, y - 20);
+        if (o.val !== undefined) { ctx.font = "bold 13px Arial"; ctx.fillText(Math.round(o.val), x, y + 15); } }
+      else if (o.type === "CA" || o.type === "WA") { ctx.fillStyle = o.type === "CA" ? "#1f5fd6" : "#d62828"; ctx.font = "bold 15px Arial"; ctx.fillText(o.type === "CA" ? "CAA" : "WAA", x, y);
+        ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 19, 0, 2 * Math.PI); ctx.stroke(); }
+      else if (o.type === "J") { ctx.fillStyle = "#e67e22"; ctx.font = "bold 24px Arial"; ctx.fillText("J", x, y); }
+    }
+  }
+}
+function setTask() {
+  if (!F) return; const el = $("task");
+  if (F.level === "image") { el.innerHTML = "<b>Your own map</b> – all pens, fronts and H/L markers are available. No automatic scoring in this mode; download as PNG or print."; return; }
+  const L = LEVELS[F.level];
+  let h = `<b>${L.title}</b> · ${$("scenario").selectedOptions[0].text} · map no. ${F.seed} · base ${L.base}, interval ${L.step} ${L.unit}${showAnswer ? " · <b style='color:#c0392b'>ANSWER KEY</b>" : ""}<br>`;
+  if (F.level === "surface") h += "Station: top left T (red), bottom left Td (green), top right pressure code (124 = 1012.4), bottom right 3-h tendency (−15 = −1.5 hPa), circle = cloud (oktas), weather symbol on the left.";
+  else h += "Station: top left T (°C), top right height (gpdm). Isotherms every 2.5 °C: 0 and −20 blue, −25 green, −30 yellow, −35 brown, −40 black.";
+  if (showAnswer && F.level === "850") h += "<br>Shading: <span style='color:#2c6fbb'>blue = cold advection</span>, <span style='color:#c0392b'>red = warm advection</span>.";
+  if (showAnswer && F.level === "300") h += "<br>Orange shading: isotachs ≥ 60 kt (darker every 20 kt).";
+  el.innerHTML = h;
 }
 
-// ---------------------------------------------------------------- pointer input
-function toLL(e) { const r = cv.getBoundingClientRect();
-  const x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
-  return [LON(x), LAT(y)]; }
-function inside(p) { return p[0] >= LON0 && p[0] <= LON1 && p[1] >= LAT0 && p[1] <= LAT1; }
+// ================================================================ INPUT
+function toLL(e) { const r = cv.getBoundingClientRect(); return [LON((e.clientX - r.left) * cv.width / r.width), LAT((e.clientY - r.top) * cv.height / r.height)]; }
+const inside = p => p[0] >= LON0 && p[0] <= LON1 && p[1] >= LAT0 && p[1] <= LAT1;
+const LINE_TOOLS = ["isobar","isotherm","pen","cold","warm","occ","stat","trough","ridge","jet"];
+function setTool(t) { finishTaps(); tool = t; document.querySelectorAll("#toolbar [data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
+  if (t === "isotherm") { $("tkind").value = "temp"; } else if (t === "isobar") { $("tkind").value = "val"; } }
+document.querySelectorAll("#toolbar [data-tool]").forEach(b => b.onclick = () => setTool(b.dataset.tool));
 let downAt = null;
-cv.addEventListener("pointerdown", e => { const p = toLL(e); if (!inside(p)) return;
-  cv.setPointerCapture(e.pointerId); downAt = p; cur = [p]; e.preventDefault(); });
-cv.addEventListener("pointermove", e => { if (!cur) return; const p = toLL(e); if (!inside(p)) return;
-  const q = cur[cur.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.15) { cur.push(p); render(); } });
-cv.addEventListener("pointerup", e => { if (!cur) return;
-  const p = toLL(e), moved = Math.hypot(p[0] - downAt[0], p[1] - downAt[1]);
-  if (cur.length >= 4 && moved > 0.8) { lines[mode].push(smooth(cur)); }
-  else {                                                       // a tap → add a point
-    const now = Date.now();
-    if (now - lastTap < 350 && taps.length >= 2) { finishTaps(); }
-    else taps.push(downAt);
-    lastTap = now;
-  }
-  cur = null; render(); });
-function smooth(pts) { if (pts.length < 6) return pts; const out = [pts[0]];
-  for (let i = 1; i < pts.length - 1; i++) out.push([(pts[i - 1][0] + pts[i][0] + pts[i + 1][0]) / 3, (pts[i - 1][1] + pts[i][1] + pts[i + 1][1]) / 3]);
-  out.push(pts[pts.length - 1]); return out; }
-function finishTaps() { if (taps.length >= 2) lines[mode].push(taps.slice()); taps = []; if (F) render(); }
-document.addEventListener("keydown", e => {
-  if (e.key === "Enter") finishTaps();
-  if (e.key === "Escape") { taps = []; render(); }
-  if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey)) undo();
-});
-function undo() { if (taps.length) taps.pop(); else lines[mode].pop(); render(); }
+cv.addEventListener("pointerdown", e => { const p = toLL(e); if (!inside(p) || !F) return; cv.setPointerCapture(e.pointerId); downAt = p; cur = LINE_TOOLS.includes(tool) ? [p] : null; e.preventDefault(); });
+cv.addEventListener("pointermove", e => { if (!cur) return; const p = toLL(e); if (!inside(p)) return; const q = cur[cur.length - 1];
+  if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.15) { cur.push(p); render(); } });
+cv.addEventListener("pointerup", e => { if (!downAt) return; const p = toLL(e), moved = Math.hypot(p[0] - downAt[0], p[1] - downAt[1]);
+  if (LINE_TOOLS.includes(tool)) {
+    if (cur && cur.length >= 4 && moved > 0.8) addLine(cur);
+    else { const now = Date.now(); if (now - lastTap < 350 && taps.length >= 2) finishTaps(); else taps.push(downAt); lastTap = now; }
+  } else pointTool(downAt);
+  cur = null; downAt = null; render(); });
+function finishTaps() { if (taps.length >= 2) addLine(taps.slice()); taps = []; if (F) render(); }
+document.addEventListener("keydown", e => { if (!$("t-ws").classList.contains("on")) return; if (e.key === "Enter") finishTaps(); if (e.key === "Escape") { taps = []; render(); }
+  if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey)) undo(); });
+function undo() { if (taps.length) taps.pop(); else objs.pop(); errMarks = []; render(); }
+$("undo").onclick = undo; $("finish").onclick = finishTaps;
 
-// ---------------------------------------------------------------- scoring
-function densify(pts) { const out = [];
-  for (let i = 0; i < pts.length - 1; i++) for (let t = 0; t < 1; t += 0.1) out.push([pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1])]);
+function densify(pts, step) { step = step || 0.25; const out = [];
+  for (let i = 0; i < pts.length - 1; i++) { const n = Math.max(1, Math.ceil(ddist(pts[i], pts[i + 1]) / step)); for (let k = 0; k < n; k++) out.push([pts[i][0] + k / n * (pts[i + 1][0] - pts[i][0]), pts[i][1] + k / n * (pts[i + 1][1] - pts[i][1])]); }
   out.push(pts[pts.length - 1]); return out; }
-function score(iso) {
-  const arr = iso ? F.temp : F.val, base = iso ? 0 : LEVELS[F.level].base, step = iso ? 2.5 : LEVELS[F.level].step;
-  const unit = iso ? "°C" : LEVELS[F.level].unit, res = [];
-  for (const l of lines[iso ? "isotherm" : "contour"]) {
-    const vals = densify(l).map(p => bilinear(arr, p[0], p[1])).filter(v => !isNaN(v));
-    if (!vals.length) continue;
-    const med = vals.slice().sort((a, b) => a - b)[Math.floor(vals.length / 2)];
-    const lv = +(base + step * Math.round((med - base) / step)).toFixed(2);
-    const err = vals.reduce((s, v) => s + Math.abs(v - lv), 0) / vals.length;
-    const r = err / step;
-    res.push({lv, err, grade: r < 0.25 ? "good" : r < 0.5 ? "ok" : "poor"});
-  }
-  const present = levelsIn(arr, base, step), drawn = new Set(res.map(r => r.lv));
-  const missing = present.filter(v => !drawn.has(v));
-  const pts = res.reduce((s, r) => s + (r.grade === "good" ? 1 : r.grade === "ok" ? 0.5 : 0), 0);
-  const sc = Math.round(100 * pts / Math.max(present.length, res.length, 1));
-  const tr = {good:"iyi", ok:"orta", poor:"zayıf"};
-  let h = `<b>${iso ? "İzotermler" : "Konturlar"}: ${sc}/100</b>\n`;
-  for (const r of res.sort((a, b) => a.lv - b.lv)) h += `<span class="${r.grade}">${r.lv} ${unit}: ortalama hata ${r.err.toFixed(1)} → ${tr[r.grade]}</span>\n`;
-  if (missing.length) h += `Henüz çizilmeyen: ${missing.join(", ")}\n`;
-  return h;
+function lineLevel(o) { if (!F || F.level === "image") return undefined; const arr = o.type === "isotherm" ? F.temp : F.val;
+  const base = o.type === "isotherm" ? 0 : LEVELS[F.level].base, step = o.type === "isotherm" ? 2.5 : LEVELS[F.level].step;
+  const vals = densify(o.pts).map(p => bilinear(arr, p[0], p[1])).filter(v => !isNaN(v)).sort((a, b) => a - b);
+  if (!vals.length) return undefined; return +(base + step * Math.round((vals[Math.floor(vals.length / 2)] - base) / step)).toFixed(2); }
+function addLine(pts) {
+  const o = {type: tool, pts: smoothPts(pts), color: $("pcolor").value || "#000", dash: $("pdash").value, width: +$("pwidth").value, flip: false};
+  if (tool === "isotherm" && $("pcolor").value === "#000000") o.color = "#d62828";
+  if (tool === "isobar" || tool === "isotherm") o.level = lineLevel(o);
+  objs.push(o); errMarks = [];
+}
+function nearestObj(p, pred) { let best = null, bd = 1.6;
+  for (const o of objs) { if (pred && !pred(o)) continue; const d = o.pts ? pdist(p, o.pts).d : ddist(p, o.p); if (d < bd) { bd = d; best = o; } } return best; }
+function pointTool(p) {
+  if (tool === "erase") { const o = nearestObj(p); if (o) objs.splice(objs.indexOf(o), 1); errMarks = []; return; }
+  if (tool === "flip") { const o = nearestObj(p, o => ["cold","warm","occ","stat"].includes(o.type)); if (o) o.flip = !o.flip; return; }
+  if (tool === "inspect") { inspectAt(p); return; }
+  const o = {type: tool, p};
+  if ((tool === "H" || tool === "L") && F && F.val) o.val = bilinear(F.val, p[0], p[1]);
+  objs.push(o); errMarks = []; }
+function inspectAt(p) {
+  if (!ST.length) return; let best = null, bd = 3; for (const s of ST) { const d = ddist(p, [s.lon, s.lat]); if (d < bd) { bd = d; best = s; } }
+  if (!best) return; inspected.add(best); const s = best, sfc = F.level === "surface";
+  let h = `<b>Station decoded</b><br>`;
+  if (sfc) { const code = pcode(s.val), spread = Math.round(s.t) - s.td;
+    h += `Pressure code <b>${code}</b> → ${+code < 500 ? "10" : "9"}${code.slice(0, 2)}.${code[2]} = <b>${(Math.round(s.val * 10) / 10).toFixed(1)} hPa</b><br>`;
+    h += `T <b>${Math.round(s.t)}</b> °C, Td <b>${s.td}</b> °C (spread ${spread}${spread <= 2 ? " → moist / near saturation" : ""})<br>`;
+    h += `Tendency <b>${s.tend > 0 ? "+" : ""}${s.tend.toFixed(1)} hPa/3 h</b> ${s.tend < -1 ? "→ falling (low/front approaching)" : s.tend > 1 ? "→ rising (front has passed / high building)" : "→ little change"}<br>`;
+    h += `Cloud <b>${s.n}/8</b>${s.w ? ", weather: <b>" + WXNAME[s.w] + "</b>" : ""}<br>`;
+  } else h += `Height <b>${Math.round(s.val)} gpdm</b>, T <b>${Math.round(s.t)} °C</b><br>`;
+  const ff = Math.round(s.ff / 5) * 5;
+  h += `Wind <b>${ff ? Math.round(s.dd / 10) * 10 + "° (" + compass(s.dd) + "), " + ff + " kt" : "calm"}</b>${ff ? " – the shaft points to where the wind comes from" : ""}`;
+  $("result").innerHTML = h; if (F.level === "surface" && inspected.size >= 3) stepsDone.add(0);
 }
 
-// ---------------------------------------------------------------- buttons
-const $ = id => document.getElementById(id);
-$("newmap").onclick = () => newMap(false);
-$("level").onchange = () => newMap(false);
-$("scenario").onchange = () => newMap(false);
-$("m_contour").onclick = () => setMode("contour");
-$("m_iso").onclick = () => setMode("isotherm");
-$("finish").onclick = finishTaps;
-$("undo").onclick = undo;
-$("clear").onclick = () => { lines = {contour: [], isotherm: []}; taps = []; render(); };
-$("check").onclick = () => { finishTaps();
-  let h = lines.contour.length ? score(false) : "";
-  if (lines.isotherm.length) h += "\n" + score(true);
-  $("result").innerHTML = h || "Önce birkaç çizgi çiz.";
-  if (h) $("result").innerHTML += "\n<span class='hint'>iyi: hata < aralığın ¼'ü · orta: < ½'si</span>"; };
-$("answer").onclick = () => { showAnswer = !showAnswer; $("answer").textContent = showAnswer ? "Cevabı gizle" : "Cevabı göster"; setTask(); render(); };
-function doPrint(ans) { const keep = showAnswer; showAnswer = ans; setTask(); render(true);
-  setTimeout(() => { try { window.print(); } catch (e) {} showAnswer = keep; setTask(); render(); }, 50); }
-$("printws").onclick = () => doPrint(false);
-$("printans").onclick = () => doPrint(true);
+// ================================================================ CHECKERS
+function gradeLine(o, target) {
+  const arr = o.type === "isotherm" ? F.temp : F.val, step = o.type === "isotherm" ? 2.5 : LEVELS[F.level].step, lv = target ?? o.level;
+  o.dense = densify(o.pts); const vals = o.dense.map(p => bilinear(arr, p[0], p[1]));
+  o.grades = vals.map(v => isNaN(v) ? 0 : Math.abs(v - lv) / step < 0.25 ? 0 : Math.abs(v - lv) / step < 0.5 ? 1 : 2);
+  const ok = vals.filter(v => !isNaN(v));
+  const err = ok.reduce((s, v) => s + Math.abs(v - lv), 0) / vals.length, signed = ok.reduce((s, v) => s + (v - lv), 0) / vals.length;
+  let worst = 0, wi = 0; vals.forEach((v, i) => { if (Math.abs(v - lv) > worst) { worst = Math.abs(v - lv); wi = i; } });
+  return {lv, err, signed, worst, wp: o.dense[wi], good: o.grades.filter(g => g === 0).length / o.grades.length, step}; }
+function segInter(a, b, c, d) { const r = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (!r) return null;
+  const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / r, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / r;
+  return t > 0 && t < 1 && u > 0 && u < 1 ? [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])] : null; }
+function ruleChecks(type, out) {
+  const L = objs.filter(o => o.type === type);
+  for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { if (L[a].level === L[b].level) continue; let hit = null;
+    for (let i = 0; i < L[a].pts.length - 1 && !hit; i++) for (let j = 0; j < L[b].pts.length - 1 && !hit; j++) hit = segInter(L[a].pts[i], L[a].pts[i + 1], L[b].pts[j], L[b].pts[j + 1]);
+    if (hit) out.push({p: hit, cls:"bad", m:`Rule: the ${L[a].level} and ${L[b].level} lines <b>cross</b>. Isopleths never cross.`}); }
+  for (const o of L) { const s = o.pts[0], e = o.pts[o.pts.length - 1], closed = ddist(s, e) < 2.2;
+    const edge = q => Math.min(q[0] - LON0, LON1 - q[0], q[1] - LAT0, LAT1 - q[1]) < 1.6;
+    if (!closed) for (const q of [s, e]) if (!edge(q)) out.push({p: q, cls:"okc", c:"#e0a800", m:`Rule: the ${o.level ?? ""} line <b>ends inside the map</b>. Either close it or extend it to the map edge.`}); } }
+function checkLines(type, target, out) {
+  const isT = type === "isotherm", L = objs.filter(o => o.type === type), unit = isT ? "°C" : LEVELS[F.level].unit;
+  if (!L.length) { out.push({cls:"bad", m:`You haven't drawn any ${isT ? "isotherms" : (F.level === "surface" ? "isobars" : "contours")} yet.`}); return 0; }
+  let pts = 0; const drawn = new Set();
+  for (const o of L) { o.level = lineLevel(o); const t = target ?? o.level, g = gradeLine(o, t); drawn.add(o.level);
+    if (target !== undefined && o.level !== target) { out.push({p: g.wp, cls:"bad", m:`This line should be ${target}, but it mostly follows <b>${o.level} ${unit}</b>. Move it toward ${o.level > target ? "lower" : "higher"} values.`}); continue; }
+    const r = g.err / g.step;
+    if (r < 0.25) { out.push({cls:"good", m:`✓ ${t} ${unit}: good (mean error ${g.err.toFixed(1)}; ${Math.round(g.good * 100)}% of the line within tolerance).`}); pts += 1; }
+    else { const dir = g.signed > 0 ? `your line sits in values <b>higher</b> than ${t} → move it toward <b>${isT ? "colder" : "lower"} stations</b>` : `your line sits in values <b>lower</b> than ${t} → move it toward <b>${isT ? "warmer" : "higher"} stations</b>`;
+      out.push({p: g.wp, cls: r < 0.5 ? "okc" : "bad", c: r < 0.5 ? "#e0a800" : null, m:`${t} ${unit}: mean error ${g.err.toFixed(1)} – ${dir}. The worst spot is marked (value there ${(t + (g.signed > 0 ? 1 : -1) * g.worst).toFixed(1)}).`}); pts += r < 0.5 ? 0.5 : 0; } }
+  const want = target !== undefined ? [target] : (isT ? TR.tlevels : TR.levels);
+  const miss = want.filter(v => !drawn.has(v)); if (target === undefined && miss.length) out.push({cls:"okc", m:`Missing lines: ${miss.join(", ")} ${unit}.`});
+  ruleChecks(type, out);
+  return Math.round(100 * pts / Math.max(want.length, L.length, 1)); }
+function checkHL(out) {
+  const marks = objs.filter(o => o.type === "H" || o.type === "L"); if (!marks.length) { out.push({cls:"bad", m:"You haven't marked any H/L."}); return 0; }
+  let hit = 0; const used = new Set();
+  for (const [lo, la, k, z] of TR.ext) { const m = marks.find(o => o.type === k && !used.has(o) && ddist(o.p, [lo, la]) < 4.5);
+    if (m) { used.add(m); hit++; out.push({cls:"good", m:`✓ ${k} centre correct (true centre ${Math.round(z)} ${LEVELS[F.level].unit}, off by ${ddist(m.p, [lo, la]).toFixed(1)}°).`}); }
+    else out.push({p:[lo, la], cls:"bad", m:`Missed <b>${k}</b> centre (≈${Math.round(z)}). ${k === "L" ? "Where the codes are lowest and the wind turns anticlockwise." : "Where the codes are highest and the wind turns clockwise."}`}); }
+  for (const m of marks) if (!used.has(m)) { const right = TR.ext.find(e => ddist(m.p, [e[0], e[1]]) < 4.5);
+    out.push({p: m.p, cls:"bad", m: right ? `There is an <b>${right[2]}</b> here, not an ${m.type}.` : `There is no closed ${m.type} centre here (the lines around it don't close).`}); }
+  return Math.round(100 * hit / Math.max(TR.ext.length, marks.length)); }
+function checkFronts(out) {
+  const user = objs.filter(o => ["cold","warm","occ","stat"].includes(o.type)); const NAME = {cold:"Cold front", warm:"Warm front", occ:"Occlusion", stat:"Stationary front"};
+  if (!user.length) { out.push({cls:"bad", m:"You haven't drawn any fronts yet."}); return 0; }
+  const meanD = (o, poly) => { const d = densify(o.pts); return d.reduce((s, p) => s + pdist(p, poly).d, 0) / d.length; };
+  let score = 0; const used = new Set();
+  for (const f of F.fronts) {
+    const cand = user.filter(o => o.type === f.type).map(o => ({o, d: meanD(o, f.pts)})).sort((a, b) => a.d - b.d)[0];
+    if (!cand || cand.d > 4) { const wrong = user.find(o => o.type !== f.type && meanD(o, f.pts) < 2.5);
+      out.push({p: f.pts[Math.floor(f.pts.length / 2)], cls:"bad", m: wrong ? `You drew this front as a <b>${NAME[wrong.type].toLowerCase()}</b>; it is actually a <b>${NAME[f.type].toLowerCase()}</b>. ${f.type === "cold" ? "Cold air is advancing behind it (NW wind, low T, rising pressure)." : f.type === "warm" ? "Widespread rain ahead of it, mild warm sector behind it." : "It runs from the low centre to the triple point."}` : `Missing: <b>${NAME[f.type]}</b>. ${f.type === "cold" ? "The line where temperature drops suddenly and the wind veers from SW to NW." : f.type === "warm" ? "The northern/eastern edge of the warm sector; continuous rain and falling pressure ahead of it." : "From the low centre to the triple point."}`});
+      if (wrong) used.add(wrong); continue; }
+    used.add(cand.o);
+    const sd = densify(cand.o.pts).map(p => f.type === "cold" ? pdist(p, F.cfx).s : f.type === "warm" ? -pdist(p, F.wfx).s : 0);
+    const bias = sd.reduce((a, b) => a + b, 0) / sd.length;
+    let msg = `${NAME[f.type]}: mean offset ${cand.d.toFixed(1)}°`, cls = cand.d < 1.5 ? "good" : cand.d < 3 ? "okc" : "bad";
+    const biased = (f.type === "cold" || f.type === "warm") && Math.abs(bias) > 0.9;
+    if (biased && cls === "good") cls = "okc";
+    if (f.type === "cold" && bias < -0.9) msg += " – drawn <b>too far back</b> (inside the cold air). The front is at the <b>leading (warm) edge</b> of the temperature gradient, where the wind shifts.";
+    else if (f.type === "cold" && bias > 0.9) msg += " – drawn <b>too far ahead</b> (inside the warm sector). Move it to where the wind shifts and the temperature drops suddenly.";
+    else if (f.type === "warm" && bias > 0.9) msg += " – drawn <b>inside</b> the warm sector; move it to the northern edge of the mild air (back edge of the rain band).";
+    else if (f.type === "warm" && bias < -0.9) msg += " – drawn <b>too far north</b> (in the cold air); move it to where the mild air ends.";
+    else if (cls === "good") msg = "✓ " + msg + " – position correct.";
+    if (biased) msg += ` (on average ${Math.abs(bias).toFixed(1)}° ${bias < 0 ? "behind / on the cold side" : "ahead / on the warm side"})`;
+    const pts = cand.o.pts, mi = Math.floor(pts.length / 2), a = pts[Math.max(0, mi - 1)], b = pts[Math.min(pts.length - 1, mi + 1)];
+    const dx = (b[0] - a[0]) * KX, dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, side = cand.o.flip ? -1 : 1;
+    const q = [pts[mi][0] + (-dy / L) * side * 1.5 / KX, pts[mi][1] + (dx / L) * side * 1.5];
+    let okSide = true;
+    if (f.type === "cold") okSide = pdist(q, F.cfx).s > pdist(pts[mi], F.cfx).s;
+    if (f.type === "warm") okSide = -pdist(q, F.wfx).s < -pdist(pts[mi], F.wfx).s;
+    if (f.type === "occ") okSide = (q[0] - pts[mi][0]) * 1.5 + (q[1] - pts[mi][1]) * 0.6 > 0;
+    if (!okSide) { msg = msg.replace(/^✓ /, ""); msg += ` <b>Symbols are on the wrong side</b>: ${f.type === "cold" ? "triangles must point into the warm air (direction of motion)" : f.type === "warm" ? "semicircles must point into the cold air (direction of motion)" : "symbols must point in the direction of motion"}. Use "↔ Flip symbols" and click the front.`; if (cls === "good") cls = "okc"; }
+    out.push({p: cls === "good" ? undefined : pts[mi], cls, c: cls === "okc" ? "#e0a800" : null, m: msg});
+    score += cls === "good" ? 1 : cls === "okc" ? 0.5 : 0; }
+  for (const o of user) if (!used.has(o)) { const near = F.fronts.find(f => meanD(o, f.pts) < 4);
+    if (!near) out.push({p: o.pts[Math.floor(o.pts.length / 2)], cls:"bad", m:`There is no front here: no temperature/wind contrast across it. (${NAME[o.type]})`}); }
+  return Math.round(100 * score / F.fronts.length); }
+function checkAxes(out) {
+  let pts = 0, n = 0;
+  const meanMin = (o, t) => { const d = densify(o.pts); return d.reduce((s, p) => s + Math.min(...t.map(q => ddist(p, q))), 0) / d.length; };
+  for (const [kind, truth, nm] of [["trough", TR.troughs, "Trough"], ["ridge", TR.ridges, "Ridge"]]) {
+    const user = objs.filter(o => o.type === kind); const allT = truth.flat();
+    for (const t of truth) { n++; const m = user.find(o => meanMin(o, t) < 3.5);
+      if (m) { const d = meanMin(m, t); pts += d < 2 ? 1 : 0.5;
+        out.push({cls: d < 2 ? "good" : "okc", m:`${d < 2 ? "✓ " : ""}${nm} axis found (mean offset ${d.toFixed(1)}°).${d >= 2 ? " The axis should pass through the points of strongest contour curvature." : ""}`}); }
+      else out.push({p: t[Math.floor(t.length / 2)], cls:"bad", m:`Missed <b>${nm.toLowerCase()} axis</b>. ${kind === "trough" ? "Join the points where the contours dip furthest south." : "Join the points where the contours bulge furthest north."}`}); }
+    for (const o of user) if (allT.length === 0 || meanMin(o, allT) > 4)
+      out.push({p: o.pts[Math.floor(o.pts.length / 2)], cls:"bad", m:`This ${nm.toLowerCase()} axis does not match a real ${nm.toLowerCase()}.`}); }
+  if (F.scenario === "blocking") out.push({cls:"okc", m:"Hint: this chart has an <b>omega block</b> – a strong ridge (Ω) in the north with lows on both sides. Label it!"});
+  if (F.scenario === "cutoff") out.push({cls:"okc", m:"Hint: there is a <b>cut-off low</b> in the south, detached from the main flow – mark it as a closed L."});
+  return Math.round(100 * pts / Math.max(n, 1)); }
+function checkAdv(out) {
+  const marks = objs.filter(o => o.type === "CA" || o.type === "WA"); if (!marks.length) { out.push({cls:"bad", m:"You haven't marked any CAA / WAA."}); return 0; }
+  let mn = 0, mx = 0, pmn = null, pmx = null; for (let j = 2; j < NY - 2; j++) for (let i = 2; i < NX - 2; i++) { const a = TR.adv[j][i]; if (a < mn) { mn = a; pmn = [LON0 + i, LAT0 + j]; } if (a > mx) { mx = a; pmx = [LON0 + i, LAT0 + j]; } }
+  let pts = 0;
+  for (const m of marks) { const a = bilinear(TR.adv, m.p[0], m.p[1]), want = m.type === "CA" ? -1 : 1, rel = want < 0 ? a / mn : a / mx, nm = m.type === "CA" ? "CAA" : "WAA";
+    const u = bilinear(F.u, m.p[0], m.p[1]), v = bilinear(F.v, m.p[0], m.p[1]), dd = (deg(Math.atan2(-u, -v)) + 360) % 360;
+    if (Math.sign(a) !== want || Math.abs(a) < 1) out.push({p: m.p, cls:"bad", m:`${nm} wrong: here ${Math.abs(a) < 1 ? "advection is negligible (contours parallel to isotherms)" : "there is <b>" + (a < 0 ? "cold" : "warm") + "</b> advection"}. The wind blows from the ${compass(dd)}; the upwind side is ${a < 0 ? "colder" : "warmer"}.`});
+    else { pts += rel > 0.5 ? 1 : 0.5; out.push({p: rel > 0.5 ? undefined : m.p, cls: rel > 0.5 ? "good" : "okc", c:"#e0a800", m:`${rel > 0.5 ? "✓ " : ""}${nm} sign correct (${a.toFixed(1)} K/day; ${Math.round(rel * 100)}% of the strongest).${rel <= 0.5 ? " Stronger area: where contours cross isotherms at right angles and the boxes are smallest." : ""}`}); } }
+  if (!marks.some(m => m.type === "CA") && pmn) out.push({p: pmn, cls:"bad", m:`Strongest cold advection is here (${mn.toFixed(1)} K/day).`});
+  if (!marks.some(m => m.type === "WA") && pmx) out.push({p: pmx, cls:"bad", m:`Strongest warm advection is here (+${mx.toFixed(1)} K/day).`});
+  return Math.round(100 * pts / Math.max(marks.length, 2)); }
+function checkJet(out) {
+  let mx = 0, pm = null; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (TR.spd[j][i] > mx) { mx = TR.spd[j][i]; pm = [LON0 + i, LAT0 + j]; }
+  let pts = 0, n = 0; const ax = objs.filter(o => o.type === "jet"), J = objs.filter(o => o.type === "J");
+  if (!ax.length) out.push({cls:"bad", m:"You haven't drawn a jet axis."});
+  for (const o of ax) { n++; const sp = densify(o.pts).map(p => bilinear(TR.spd, p[0], p[1])), mean = sp.reduce((a, b) => a + b, 0) / sp.length, f60 = sp.filter(s => s >= 60).length / sp.length;
+    const ok = mean / mx > 0.65 && f60 > 0.6; pts += ok ? 1 : 0.3;
+    out.push({p: ok ? undefined : o.pts[Math.floor(o.pts.length / 2)], cls: ok ? "good" : "bad", m:`${ok ? "✓ " : ""}Jet axis: mean ${Math.round(mean)} kt, ${Math.round(f60 * 100)}% of it ≥ 60 kt (max ${Math.round(mx)} kt).${ok ? "" : " Move the axis to the middle of the band of tightest contours."}`}); }
+  if (!J.length) out.push({p: pm, cls:"bad", m:`Jet core (J) not marked; the fastest point is here (${Math.round(mx)} kt).`});
+  for (const o of J) { n++; const s = bilinear(TR.spd, o.p[0], o.p[1]), ok = s / mx > 0.85; pts += ok ? 1 : 0;
+    out.push({p: ok ? undefined : pm, cls: ok ? "good" : "bad", m:`${ok ? "✓ " : ""}${Math.round(s)} kt at your J (max ${Math.round(mx)} kt)${ok ? "" : " – the core is at the marked spot"}.`}); }
+  return Math.round(100 * pts / Math.max(n, 1)); }
+function runCheck(what, stepK) {
+  if (!F || F.level === "image") { $("result").innerHTML = "<span class='small'>No automatic scoring in own-map mode.</span>"; return; }
+  finishTaps(); const out = []; let sc = null, title = "";
+  if (what === "inspect") { title = "Reading stations"; sc = Math.min(100, Math.round(100 * inspected.size / 3)); out.push({cls: inspected.size >= 3 ? "good" : "okc", m:`${inspected.size} stations inspected (at least 3).`}); }
+  if (what === "hl") { title = "H/L centres"; sc = checkHL(out); }
+  if (what === "base") { title = `Base line (${TR.base})`; const L = objs.filter(o => o.type === "isobar"); if (!L.length) out.push({cls:"bad", m:"Draw the base line first."}); else {
+      const near = L.map(o => ({o, lv: lineLevel(o)})), tgt = near.filter(x => Math.abs(x.lv - TR.base) <= LEVELS[F.level].step);
+      for (const x of tgt.length ? tgt : near.slice(-1)) { const g = gradeLine(x.o, TR.base), r = g.err / g.step;
+        out.push({p: r < 0.25 ? undefined : g.wp, cls: r < 0.25 ? "good" : r < 0.5 ? "okc" : "bad", c: r < 0.5 ? "#e0a800" : null, m: r < 0.25 ? `✓ The ${TR.base} line is good (mean error ${g.err.toFixed(1)}).` : `The ${TR.base} line is off by ${g.err.toFixed(1)} on average; ${g.signed > 0 ? "it sits in higher values → move it toward lower stations" : "it sits in lower values → move it toward higher stations"}. Colour code: green good, yellow fair, red poor.`});
+        sc = r < 0.25 ? 100 : r < 0.5 ? 50 : 0; } ruleChecks("isobar", out); } }
+  if (what === "iso") { title = F.level === "surface" ? "Isobars" : "Contours"; sc = checkLines("isobar", undefined, out); }
+  if (what === "isot") { title = "Isotherms"; sc = checkLines("isotherm", undefined, out); }
+  if (what === "fronts") { title = "Fronts"; sc = checkFronts(out); }
+  if (what === "axes") { title = "Trough / ridge"; sc = checkAxes(out); }
+  if (what === "adv") { title = "Advection"; sc = checkAdv(out); }
+  if (what === "jet") { title = "Jet"; sc = checkJet(out); }
+  if (what === "interpret") { title = "Interpretation"; out.push({cls:"okc", m:"Answer the questions in the step card."}); }
+  if (what === "all") { title = "Whole map"; const parts = [];
+    const add = (nm, f) => { const o2 = []; const s = f(o2); parts.push(`${nm}: <b>${s}</b>`); out.push(...o2); };
+    add(F.level === "surface" ? "Isobars" : "Contours", o => checkLines("isobar", undefined, o));
+    if (F.level !== "surface" || objs.some(o => o.type === "isotherm")) add("Isotherms", o => checkLines("isotherm", undefined, o));
+    if (F.level === "surface") { add("H/L", checkHL); add("Fronts", checkFronts); }
+    if (F.level === "850") add("Advection", checkAdv);
+    if (F.level === "700" || F.level === "500") add("Trough/ridge", checkAxes);
+    if (F.level === "300") add("Jet", checkJet);
+    title += " – " + parts.join(" · "); }
+  if (stepK !== undefined && sc !== null && sc >= 70) stepsDone.add(stepK);
+  errMarks = out.filter(o => o.p).map(o => ({p: o.p, c: o.c}));
+  let k = 0; const items = out.map(o => `<li class="${o.cls}" ${o.p ? "" : "style='list-style:none'"}>${o.m}${o.p ? ` <span class="small">(map ${++k})</span>` : ""}</li>`).join("");
+  $("result").innerHTML = `<b>${title}${sc !== null && what !== "all" ? ": " + sc + "/100" : ""}</b><ol>${items}</ol><span class="small">Line colours: <span class="sw" style="background:#1e8449"></span>good <span class="sw" style="background:#e0a800"></span>fair <span class="sw" style="background:#c0392b"></span>poor</span>`;
+  if (stepK !== undefined) buildSteps();
+  render(); }
+$("checkall").onclick = () => runCheck("all");
+$("showerr").onchange = () => render();
+["h_side","h_cross","h_temp","bw","autocol","autolab"].forEach(id => $(id).onchange = () => render());
+$("tprev").onclick = () => { if (hintTarget === null) return; const s = $("tkind").value === "temp" ? 2.5 : LEVELS[F.level].step; hintTarget = +(hintTarget - s).toFixed(2); updTarget(); render(); };
+$("tnext").onclick = () => { if (hintTarget === null) return; const s = $("tkind").value === "temp" ? 2.5 : LEVELS[F.level].step; hintTarget = +(hintTarget + s).toFixed(2); updTarget(); render(); };
+$("tkind").onchange = () => { if (!F || F.level === "image") return; hintTarget = $("tkind").value === "temp" ? 0 : TR.base; updTarget(); render(); };
+$("level").onchange = () => { fillScen(); newMap(); };
+$("scenario").onchange = () => newMap();
+$("newmap").onclick = () => newMap();
+$("answer").onclick = () => { showAnswer = !showAnswer; $("answer").textContent = showAnswer ? "Hide answer" : "Show answer"; setTask(); render(); };
+$("imgfile").onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { IMG = im; render(); }; im.src = r.result; }; r.readAsDataURL(f); };
+function doPrint(ans) { const keep = showAnswer; showAnswer = ans; setTask(); render(ans ? true : "blank");
+  setTimeout(() => { try { window.print(); } catch (e) {} showAnswer = keep; setTask(); render(); }, 60); }
+$("printws").onclick = () => doPrint(false); $("printans").onclick = () => doPrint(true);
+$("png").onclick = () => { render(true); try { const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = `map_${F ? F.level : "x"}_${F && F.seed ? F.seed : ""}.png`; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {} render(); };
+document.querySelectorAll("canvas.ic").forEach(c => { c.width = 60; c.height = 32; const g = c.getContext("2d"), t = c.dataset.ic, sp = [[4, 20], [56, 20]];
+  if (["cold","warm","occ","stat"].includes(t)) { frontSymbols(g, sp, t, false, false); return; }
+  g.lineWidth = t === "trough" ? 4 : 3; g.strokeStyle = t === "isotherm" ? "#d62828" : t === "trough" ? "#000" : t === "ridge" ? "#1f5fd6" : t === "jet" ? "#e67e22" : "#111";
+  if (t === "isotherm") g.setLineDash([8, 5]);
+  g.beginPath(); g.moveTo(4, 20); if (t === "ridge") { for (let x = 4; x <= 56; x += 8) g.lineTo(x, x % 16 ? 12 : 24); } else g.bezierCurveTo(20, 4, 40, 30, 56, 14); g.stroke(); });
 
-newMap(false);
+// ================================================================ LEVEL INFO
+const LINFO = {
+ surface: {t:"Surface chart (MSLP) – the map of everyday weather",
+  ne:["Pressure reduced to sea level: isobars, H/L centres, fronts, troughs.","The weather people live in: wind, temperature, precipitation, fog.","If forecasters could choose only one chart, they would choose this one (most observations, most frequent updates)."],
+  ciz:["Base 1000 hPa, 4 hPa interval (…996, 1000, 1004…).","Order: decode stations → H/L → 1000 → other isobars → fronts → central values and labels.","Fronts: cold blue ▲, warm red ◗, occlusion purple, stationary red-blue; trough = black line."],
+  puf:["Tight isobars = strong wind; 4 isobars within 500–700 km → gale (MGM).","Over land the wind crosses isobars ~30° toward the low (friction) → convergence in the low.","Isobars kink into a V at a front; the point of the V faces high pressure.","Tendency: falling ahead, rising behind; the fastest fall is ahead of the low.","Anticlockwise around a low, clockwise around a high (NH)."],
+  hata:["Drawing the front in the middle of the temperature gradient (correct: its warm leading edge).","Putting symbols opposite to the direction of motion.","Writing L/H on a line that doesn't close; forgetting the central value of the L.","Ending isobars inside the map or letting them cross."],
+  anlam:"L = rising air, cloud, rain; H = sinking air, clear/stable, fog and inversions in winter. Widespread steady rain ahead of a warm front; short, violent showers at a cold front, then rising pressure, NW wind and clearing behind it."},
+ "850": {t:"850 hPa (~1.5 km) – air-mass and advection chart",
+  ne:["Just above the boundary layer: little friction and diurnal effect, the true temperature of the air mass.","Temperature and moisture advection, low-level jet, low-level front position.","Snow, frost and heat-wave thresholds are read at this level."],
+  ciz:["Contours base 150 gpdm, 3 gpdm interval (147, 150, 153…).","Isotherms every 2.5 °C (0 °C blue!), others red dashed; the colours required by the assignment.","Then the ADVECTION analysis: CAA / WAA areas."],
+  puf:["Contours crossing isotherms = advection; small 'boxes' = strong.","Wind from cold to warm = CAA, from warm to cold = WAA.","WAA → ascent, cloud/rain, warm front; CAA → subsidence, clearing, trough deepens.","Snow: inland 0 °C, coast ≤ −7 °C (cold front); Mediterranean warm front < −3/−5 °C. Frost: −3 °C inland.","Front: warm edge of the band of crowded isotherms; slightly on the cold side of the surface front."],
+  hata:["Drawing contours every 4 (850 hPa uses 3 gpdm!).","Placing advection where the wind is fast but parallel to the isotherms.","Forgetting the 0 °C isotherm or drawing it uncoloured."],
+  anlam:"Tells you which air mass is arriving: with WAA it warms and air rises (rain); with CAA it cools and air sinks (clearing, but snow/frost risk in winter)."},
+ "700": {t:"700 hPa (~3 km) – moisture and steering-flow chart",
+  ne:["Lower middle troposphere: moisture for cloud and rain (small T−Td = saturated).","Steering flow: systems and convective cells roughly move with this flow.","The wave pattern (ridges/troughs) looks a bit smoother than at 500."],
+  ciz:["Contours base 300 gpdm, 6 gpdm interval (294, 300, 306…).","Isotherms every 2.5 °C.","RIDGE and TROUGH analysis: troughs dashed, ridges zigzag."],
+  puf:["Moist area at 700 + ahead of the 500 trough = precipitation area.","A dry slot (large T−Td) wrapping behind the trough = dry intrusion → clearing.","The trough axis is almost at the same place as at 500 or slightly ahead; a trough tilting westward with height is a developing system."],
+  hata:["Putting the trough axis where the wind is fastest (correct: where the contour bends most).","Thinking the 700 interval is 3."],
+  anlam:"Shows where the rain will be and where systems will go: the moist, rising area ahead of the trough is wet; the dry, sinking area behind it is clear."},
+ "500": {t:"500 hPa (~5.5 km) – wave and trough/ridge chart",
+  ne:["Close to the level of non-divergence: the atmosphere's 'steering wheel'. Long and short waves, troughs, ridges.","PVA/NVA areas, cut-off lows, omega/Rex blocks.","Temperature: for snow −27.5 °C inland, −35 °C on the north coast (cold-front snow)."],
+  ciz:["Contours base 552 gpdm, 6 gpdm interval (546, 552, 558…).","Isotherms every 2.5 °C: −20 blue, −25 green, −30 yellow, −35 brown, −40 black.","RIDGE and TROUGH analysis; write L on closed lows, H on ridge highs."],
+  puf:["Ahead of (east of) the trough PVA → ascent, bad weather; behind NVA → subsidence, clearing.","Surface lows move at about half the speed of the 500 hPa flow.","Negatively tilted (NW–SE) trough = mature, strong system.","A cut-off low stalls for days; a trough approaching within ~2200 km sets it moving.","Ω-shaped ridge with a low on each side = omega block (persists 5+ days)."],
+  hata:["Using the same symbol for ridge and trough.","Drawing a cut-off low as an open trough (close it if there is a closed contour).","Drawing isotherms uncoloured."],
+  anlam:"Sets the weather type for the coming days: an approaching trough means deterioration, an approaching ridge improvement; with a block the weather stays the same for days."},
+ "300": {t:"300 hPa (~9 km) – jet chart",
+  ne:["Near the tropopause: the polar jet and jet streaks.","Upper-level divergence/convergence → deepening or filling of the surface low.","Isotherms here can be weak or even reversed (close to the tropopause)."],
+  ciz:["Contours base 900 gpdm, 6 gpdm interval (894, 900, 906…).","Isotachs from 60 kt, every 20 kt (60, 80, 100, 120).","JET analysis: arrow along the band of tightest contours, J at the fastest point."],
+  puf:["The jet lies in the middle of the band of tightest contours, parallel to the flow.","Right entrance and left exit of a jet streak = divergence → ascent, the surface low develops.","Left entrance and right exit = convergence → subsidence.","Diffluent (spreading) flow also means divergence aloft."],
+  hata:["Starting isotachs at 50 kt or using a 10 kt interval.","Drawing the jet arrow through the trough centre or through the widest contours.","Mixing up the four quadrants: decide right/left looking downstream."],
+  anlam:"The engine of storms: if the right entrance or left exit of a jet streak comes over a surface low, the low deepens fast."},
+ image: {t:"My own map", ne:["Upload the blank map from your assignment (image) and draw on it with all tools."], ciz:["Use the base/interval rules for the level: surface 1000/4, 850 150/3, 700 300/6, 500 552/6, 300 900/6."], puf:["Auto isotherm colours don't work in this mode (values unknown): choose the pen colour yourself."], hata:[], anlam:"No scoring; download as PNG or print."},
+};
+function showLevelInfo() { const l = lvl(), I = LINFO[l]; if (!I) return;
+  document.querySelectorAll("#levelbar button").forEach(b => b.classList.toggle("on", b.dataset.lv === l));
+  $("li_title").textContent = "Tips for this chart: " + I.t;
+  const ul = a => "<ul>" + a.map(x => "<li>" + x + "</li>").join("") + "</ul>";
+  $("li_body").innerHTML = `<div class="grid"><div><h4>What does it show?</h4>${ul(I.ne)}</div><div><h4>How to draw it</h4>${ul(I.ciz)}</div><div><h4>Key tips</h4>${ul(I.puf)}</div>${I.hata.length ? `<div><h4>Common mistakes</h4>${ul(I.hata)}</div>` : ""}</div><div class="tip"><b>Meaning:</b> ${I.anlam}</div>`; }
+document.querySelectorAll("#levelbar button").forEach(b => b.onclick = () => { $("level").value = b.dataset.lv; fillScen(); newMap(); });
+
+// ================================================================ QUIZ
+const QB = [
+ ["Surface chart", "A station pressure code on a surface chart is 087. What is the pressure?", ["908.7 hPa","1008.7 hPa","1087 hPa","987 hPa"], 1, "Code < 500 → prefix 10: 1008.7 hPa."],
+ ["Surface chart", "The code is 965. What is the pressure?", ["1096.5 hPa","965 hPa","996.5 hPa","1006.5 hPa"], 2, "Code ≥ 500 → prefix 9: 996.5 hPa."],
+ ["Surface chart", "Isobar interval on the surface chart and the value that must be included?", ["5 hPa, 1013","4 hPa, 1000","2 hPa, 1000","4 hPa, 1013"], 1, "Assignment and WMO: 4 hPa interval, 1000 hPa always in the series."],
+ ["Surface chart", "What do you usually start drawing with on a surface chart?", ["The fronts","The base isobar (1000) and the extremes","Any isobar","The isotherms"], 1, "Read the data first, roughly locate H/L, then the base value; fronts come after the isobars."],
+ ["Surface chart", "Buys-Ballot's law (Northern Hemisphere)?", ["Face the wind, low on the left","Back to the wind, low on the left","Back to the wind, low on the right","High on the left"], 1, "With the wind at your back, low pressure is on your left."],
+ ["Surface chart", "At the surface, at what angle does the wind cross the isobars?", ["Parallel","~30° toward the low because of friction","Toward the high","90°"], 1, "Friction slows the wind and weakens Coriolis → flow across isobars toward the low, convergence in the low."],
+ ["Surface chart", "According to MGM, what condition on the surface chart indicates a gale?", ["1 isobar per 100 km","At least 4 isobars (~16 hPa) within 500–700 km","2 isobars per 1000 km","Any closed L"], 1, "E.g. 4 isobars across the Aegean–Marmara for a Lodos gale."],
+ ["Fronts", "After a cold front passes, pressure and wind?", ["Pressure falls, wind SE","Pressure rises, wind veers to W–NW","No change","Pressure falls, wind NW"], 1, "The front lies in a trough; after passage pressure rises and the wind veers."],
+ ["Fronts", "Typical weather ahead of a cold front?", ["Continuous light rain over a wide area","S–SW wind, mild and moist, Cb approaching, short showers","Clear and cold","Fog"], 1, "Wide continuous rain is ahead of a warm front; ahead of a cold front is the warm sector and the squall line."],
+ ["Fronts", "Cloud sequence ahead of a warm front?", ["Cu → Cb","Ci → Cs → As → Ns → St","St → Ci","Cb only"], 1, "Shallow frontal surface: high clouds first, then lower and thicker."],
+ ["Fronts", "Where is a front drawn relative to the temperature gradient?", ["In the middle of the gradient","On the warm-side leading edge of the gradient","At the far end of the cold air","Anywhere"], 1, "Common mistake: the middle. The front is the warm edge of the gradient zone (Haby)."],
+ ["Fronts", "How does an occlusion form, and what colour is it?", ["Warm front catches the cold front, green","Cold front catches the warm front, purple","Two highs merge, black","Stationary front, red-blue"], 1, "The warm-sector air is lifted off the ground; purple, triangles and semicircles alternating."],
+ ["Fronts", "Stationary front symbol?", ["Blue triangles","Red-blue alternating; triangles toward the warm air, semicircles toward the cold air","Purple","Black line"], 1, "Symbols on opposite sides show there is no motion."],
+ ["Fronts", "On a surface analysis chart, what is a plain black line (no symbols)?", ["Isotherm","Trough","Jet","Ridge"], 1, "Trough: a line of precipitation/instability, no symbols."],
+ ["Fronts", "Most reliable single indicator of a frontal passage?", ["Cloud type","Sudden wind-direction shift","Visibility","Humidity"], 1, "Haby: if you pick one parameter, the synoptic wind shift; then the temperature gradient and the pressure trough."],
+ ["Convergence/divergence", "What does surface convergence lead to?", ["Subsidence and clear weather","Ascent, cloud, precipitation","Warming","The wind stopping"], 1, "Continuity: piled-up air must rise."],
+ ["Convergence/divergence", "For a surface low to deepen?", ["Convergence aloft","Upper-level divergence > low-level convergence","Divergence below","No warm advection"], 1, "Net mass loss from the column lowers surface pressure (Dines)."],
+ ["Convergence/divergence", "Which regions of a jet streak give upper divergence/ascent?", ["Left entrance, right exit","Right entrance, left exit","Only under the core","None"], 1, "Classic four-quadrant model (NH)."],
+ ["Convergence/divergence", "The level of non-divergence in mid-latitudes is about?", ["1000 hPa","850 hPa","500–600 hPa","200 hPa"], 2, "DIVUYG note: ~500–600 mb."],
+ ["Convergence/divergence", "Divergence of the geostrophic wind (constant f)?", ["Very large","Zero","Negative","Positive"], 1, "Divergence comes from the ageostrophic component."],
+ ["Air masses", "A cP air mass is?", ["Warm and moist","Cold, dry, stable","Cool, moist, unstable","Hot and dry"], 1, "Continental polar (Siberia); brings Poyraz and hard frost to Turkey in winter."],
+ ["Air masses", "Property of an mP air mass?", ["Cold-dry","Cool, moist, unstable (showers)","Hot-dry","Stable, foggy"], 1, "From the Atlantic; rain/snow showers via the Balkans."],
+ ["Air masses", "If an air mass is colder than the surface it moves over (k)?", ["Stable, fog","Heated from below → unstable, Cu, showers, good visibility","No change","It dries"], 1, "k = cold mass; w = warm mass (cooled from below → stable, St, fog)."],
+ ["Air masses", "A cold-core low with height?", ["Weakens","Strengthens","Disappears","Turns into a high"], 1, "In a cold column pressure falls fast with height → deeper aloft."],
+ ["Trough/ridge", "How is a trough axis drawn?", ["Joining the highest contours","Joining the points of cyclonic curvature (where contours dip furthest south)","From the fastest wind","Randomly"], 1, "Points of maximum cyclonic curvature."],
+ ["Trough/ridge", "Ahead of (east of) a 500 hPa trough?", ["NVA, subsidence","PVA, ascent, cloud/rain","Only cold advection","Clear weather"], 1, "Ahead of the trough = PVA + upper divergence."],
+ ["Trough/ridge", "A negatively tilted trough (NW–SE)?", ["Weakening system","Maturing, risk of severe weather","Means a ridge","Meaningless"], 1, "Haby: strong differential advection and wind shear."],
+ ["Trough/ridge", "What is an omega block?", ["A fast-moving trough","A persistent Ω-shaped ridge with lows on both sides; the flow stalls","A jet core","A type of front"], 1, "Blocks persist 5+ days and split the flow."],
+ ["Trough/ridge", "Which is true of a cut-off low?", ["Moves fast","Detached from the main flow, slow/stationary, days of rain","Warm core","Only in summer"], 1, "German Kaltlufttropfen (cold drop); a 'kicker' trough sets it moving."],
+ ["Trough/ridge", "Surface lows move at about what speed of the 500 hPa flow?", ["The same","Half","Twice","Not at all"], 1, "Grotjahn: developing surface lows move at ~half the 500 mb flow speed."],
+ ["Advection", "At 850 hPa the wind blows from the cold region toward the warm region. This is?", ["Warm advection","Cold advection","No advection","Convergence"], 1, "The wind brings cold air → CAA."],
+ ["Advection", "Contours parallel to isotherms?", ["Strong CAA","No advection (barotropic)","Strong WAA","A front"], 1, "No crossing = no advection."],
+ ["Advection", "Wind veering with height?", ["Cold advection","Warm advection","Divergence","No advection"], 1, "Thermal-wind relationship."],
+ ["Advection", "MGM: 850 hPa temperature for inland cold-front snow?", ["+5 °C","0 °C","−15 °C","−35 °C"], 1, "Inland 0 °C; Marmara/Black Sea coast ≤ −7 °C; 500 hPa inland −27.5, north coast ≤ −35."],
+ ["Advection", "850 hPa temperature over the Anatolian plateau for Mediterranean warm-front snow?", ["Above +3 °C","Below −3 / −5 °C","−20 °C","Above 0 °C"], 1, "At 500 hPa it can be −22.5 / −25 °C (MGM)."],
+ ["Advection", "What does the −3 °C 850 hPa isotherm start inland?", ["Fog","Light frost","Gale","Blizzard"], 1, "MGM frost threshold; light frost on the coast needs −6/−7 °C."],
+ ["Jet", "300 hPa isotach rule (course)?", ["From 50 kt every 10 kt","From 60 kt every 20 kt","From 100 kt every 50 kt","Every 5 kt"], 1, "60, 80, 100, 120 kt…"],
+ ["Jet", "Where is the jet axis?", ["Where contours are widest","In the middle of the band of tightest contours, along the speed maximum","On the ridge axis","Always above the surface front"], 1, "Geostrophic speed is proportional to contour spacing."],
+ ["Isopleth rules", "Which is NOT an isopleth rule?", ["They never cross","They may stop suddenly inside the map","They close or end at the edge","They separate higher and lower values"], 1, "Isopleths never end inside the map."],
+ ["Isopleth rules", "According to the course rule, what colour is the −30 °C isotherm?", ["Blue","Green","Yellow","Brown"], 2, "0 and −20 blue, −25 green, −30 yellow, −35 brown, −40 black."],
+ ["Isopleth rules", "Drawing wiggles smaller than the station spacing?", ["Required","Wrong – no detail finer than the data density","Only at fronts","Only at 500 hPa"], 1, "Rules of Isoplething #5."],
+ ["Station model", "How many knots is a pennant (filled triangle) on a wind barb?", ["5","10","25","50"], 3, "Half barb 5, full barb 10, pennant 50 kt."],
+ ["Station model", "What does a tendency of −25 mean?", ["Rose 2.5 hPa","Fell 2.5 hPa in the last 3 hours","Fell 25 hPa","Temperature fell"], 1, "In tenths of hPa; a fall means a low/front is approaching."],
+];
+let QQ = [], qi = 0, qok = 0, qwrong = [];
+(function () { const cats = ["All", ...new Set(QB.map(q => q[0]))]; cats.forEach(c => { const o = document.createElement("option"); o.textContent = c; $("qcat").appendChild(o); }); })();
+function startQuiz(list) { QQ = list.slice().sort(() => Math.random() - 0.5); qi = 0; qok = 0; qwrong = []; showQ(); }
+function showQ() { const box = $("qbox");
+  if (qi >= QQ.length) { box.innerHTML = `<h2>Finished: ${qok}/${QQ.length}</h2><p class="small">Use the button on the right to repeat the wrong ones.</p>`; $("qscore").textContent = ""; return; }
+  const q = QQ[qi]; box.innerHTML = `<div class="small">${q[0]} · question ${qi + 1}/${QQ.length}</div><h2 style="margin-top:6px">${q[1]}</h2>` +
+    q[2].map((o, k) => `<button class="opt" data-k="${k}">${String.fromCharCode(65 + k)}) ${o}</button>`).join("") + `<div id="qexp" style="margin-top:8px"></div>`;
+  box.querySelectorAll(".opt").forEach(b => b.onclick = () => { if (box.dataset.done === "1") return; box.dataset.done = "1"; const k = +b.dataset.k, ok = k === q[3];
+    b.classList.add(ok ? "right" : "wrong"); box.querySelectorAll(".opt")[q[3]].classList.add("right"); if (ok) qok++; else qwrong.push(q);
+    $("qexp").innerHTML = `<div class="tip">${ok ? "✓ Correct. " : "✗ Wrong. "}${q[4]}</div><button class="primary" id="qnext">Next ▶</button>`;
+    $("qnext").onclick = () => { qi++; box.dataset.done = "0"; showQ(); }; $("qscore").textContent = `Correct ${qok} / ${qi + 1}`; });
+  box.dataset.done = "0"; }
+$("qstart").onclick = () => { const c = $("qcat").value; startQuiz(c === "All" ? QB : QB.filter(q => q[0] === c)); };
+$("qwrong").onclick = () => { if (qwrong.length) startQuiz(qwrong); };
+startQuiz(QB);
+
+// ================================================================ GLOSSARY  [abbr, term, definition, Turkish, category]
+const GL = [
+ ["MSLP","Mean sea-level pressure","Station pressure reduced to sea level so stations at different heights can be compared; the field drawn as isobars on the surface chart.","Ortalama deniz seviyesi basıncı","Pressure & height"],
+ ["hPa / mb","Hectopascal / millibar","Unit of pressure; 1 hPa = 1 mb = 100 Pa. Standard sea-level pressure is 1013.25 hPa.","Hektopaskal / milibar","Pressure & height"],
+ ["gpdm (dam)","Geopotential decametre","Height of a pressure surface in units of 10 geopotential metres; e.g. 552 gpdm = 5520 gpm at 500 hPa.","Jeopotansiyel dekametre","Pressure & height"],
+ ["gpm","Geopotential metre","Height unit that accounts for gravity varying with height and latitude; ≈ geometric metres in the troposphere.","Jeopotansiyel metre","Pressure & height"],
+ ["H / L","High / Low","Centre of maximum / minimum pressure (or height) enclosed by closed isobars/contours; the central value is written next to the letter.","Yüksek basınç / Alçak basınç merkezi","Pressure & height"],
+ ["—","Isobar","Line of equal pressure (surface chart).","İzobar","Isopleths"],
+ ["—","Contour (isohypse)","Line of equal geopotential height on a constant-pressure chart (850, 700, 500, 300 hPa).","Kontur / izohips","Isopleths"],
+ ["—","Isotherm","Line of equal temperature.","İzoterm","Isopleths"],
+ ["—","Isotach","Line of equal wind speed (300 hPa jet analysis).","İzotak","Isopleths"],
+ ["—","Isodrosotherm","Line of equal dew point.","İzodrozoterm (çiy noktası eşdeğer çizgisi)","Isopleths"],
+ ["—","Isallobar","Line of equal pressure tendency.","İzalobar (eşit basınç tandansı çizgisi)","Isopleths"],
+ ["—","Isopleth / isoline","General name for a line joining equal values of a scalar.","İzoplet / eş değer çizgisi","Isopleths"],
+ ["T","Temperature","Air temperature (°C); top left on the station model.","Sıcaklık","Station model"],
+ ["Td","Dew point","Temperature to which air must be cooled to become saturated; bottom left on the station model.","Çiy noktası sıcaklığı","Station model"],
+ ["T − Td","Dew-point depression (spread)","Difference between T and Td; small values mean moist air near saturation (cloud, fog).","Çiy noktası farkı (sıcaklık – çiy noktası)","Station model"],
+ ["dd / ff","Wind direction / wind speed","Direction the wind blows from (degrees) and its speed (kt).","Rüzgâr yönü / rüzgâr hızı","Station model"],
+ ["kt","Knot","Nautical mile per hour; 1 kt ≈ 0.514 m/s ≈ 1.85 km/h.","Knot (deniz mili/saat)","Station model"],
+ ["N","Total cloud cover","Fraction of the sky covered by cloud, in oktas (eighths); shown by the filling of the station circle.","Toplam bulutluluk (okta)","Station model"],
+ ["a / pp","Pressure tendency","Change of pressure in the last 3 hours (in tenths of hPa) and its characteristic.","Basınç tandansı (3 saatlik değişim)","Station model"],
+ ["ww","Present weather","Coded weather at observation time (rain, showers, fog, thunder…), plotted as a symbol.","Mevcut hava","Station model"],
+ ["CF","Cold front","Leading edge of advancing cold air; blue line with triangles pointing toward the warm air.","Soğuk cephe","Fronts"],
+ ["WF","Warm front","Leading edge of advancing warm air; red line with semicircles pointing toward the cold air.","Sıcak cephe","Fronts"],
+ ["OF","Occluded front (occlusion)","Formed when the cold front catches the warm front; purple line with alternating triangles and semicircles.","Oklüzyon cephesi","Fronts"],
+ ["SF","Stationary front","Front with little movement; alternating red/blue with symbols on opposite sides.","Durağan (stasyoner) cephe","Fronts"],
+ ["TROF","Trough","Elongated area of low pressure; on surface charts a plain black line.","Oluk (alçak basınç oluğu)","Fronts"],
+ ["—","Ridge","Elongated area of high pressure / bulge of the contours poleward.","Sırt","Upper air"],
+ ["—","Triple point","Point where cold, warm and occluded fronts meet.","Üçlü nokta","Fronts"],
+ ["—","Warm sector","Area of warm air between the cold and warm fronts of a frontal cyclone.","Sıcak sektör","Fronts"],
+ ["—","Squall line","Line of thunderstorms, often ahead of a fast cold front.","Sağanak hattı / fırtına hattı","Fronts"],
+ ["—","Katafront / anafront","Front with sinking (kata) or rising (ana) warm air along the frontal surface.","Katafront / anafront","Fronts"],
+ ["—","Frontogenesis / frontolysis","Formation and strengthening / weakening and dissolution of a front.","Cephe oluşumu (frontojenez) / cephe sönümü (frontoliz)","Fronts"],
+ ["cP","Continental polar","Cold, dry, stable air mass (Siberia/E. Europe).","Kontinental polar hava kütlesi","Air masses"],
+ ["mP","Maritime polar","Cool, moist, unstable air mass (N. Atlantic).","Maritim polar hava kütlesi","Air masses"],
+ ["cT","Continental tropical","Hot, dry air mass (Sahara).","Kontinental tropikal hava kütlesi","Air masses"],
+ ["mT","Maritime tropical","Warm, moist air mass (subtropical seas).","Maritim tropikal hava kütlesi","Air masses"],
+ ["A / cA","Arctic air","Very cold air mass from the Arctic.","Arktik hava kütlesi","Air masses"],
+ ["k / w","Colder / warmer than the surface","Suffix: k = air colder than the surface beneath (unstable), w = warmer (stable).","Alttaki yüzeyden soğuk (k) / sıcak (w)","Air masses"],
+ ["CAA","Cold air advection","Horizontal transport of colder air into a region; wind blows from cold to warm.","Soğuk hava adveksiyonu (SA)","Dynamics"],
+ ["WAA","Warm air advection","Horizontal transport of warmer air into a region; wind blows from warm to cold.","Sıcak hava adveksiyonu (SıA)","Dynamics"],
+ ["ζ","Relative vorticity","Measure of local spin of the air; positive (cyclonic) in troughs in the NH.","Rölatif vortisite (girdaplılık)","Dynamics"],
+ ["PVA / NVA","Positive / negative vorticity advection","Advection of higher / lower vorticity; PVA aloft ahead of troughs favours ascent, NVA subsidence.","Pozitif / negatif vortisite adveksiyonu","Dynamics"],
+ ["Div / Conv","Divergence / convergence","Net outflow / inflow of air in a region (s⁻¹); low-level convergence + upper divergence → ascent.","Diverjans / konverjans (ıraksama / yakınsama)","Dynamics"],
+ ["LND","Level of non-divergence","Level (~500–600 hPa) where divergence changes sign; vertical velocity is largest there.","Diverjanssız seviye","Dynamics"],
+ ["Vg","Geostrophic wind","Theoretical wind from the balance of pressure-gradient and Coriolis forces; parallel to isobars/contours.","Jeostrofik rüzgâr","Dynamics"],
+ ["—","Ageostrophic wind","Difference between the real and geostrophic wind; produces divergence and vertical motion.","Ageostrofik rüzgâr","Dynamics"],
+ ["f","Coriolis parameter","f = 2Ω sinφ; increases with latitude.","Koriolis parametresi","Dynamics"],
+ ["QG","Quasi-geostrophic theory","Simplified dynamics (omega equation) linking vorticity and thermal advection to vertical motion.","Yarı-jeostrofik teori","Dynamics"],
+ ["ω (omega)","Vertical velocity in pressure coordinates","dp/dt; negative ω = ascent, positive ω = descent.","Basınç koordinatlarında düşey hız (omega)","Dynamics"],
+ ["—","Veering / backing","Clockwise / anticlockwise turning of the wind (with time or height). Veering with height = WAA.","Sağa dönme / sola dönme","Dynamics"],
+ ["—","Confluence / diffluence","Streamlines coming together / spreading apart.","Konfluens / difluens (akım çizgilerinin birleşmesi / ayrılması)","Dynamics"],
+ ["—","Baroclinic / barotropic","Atmosphere with / without temperature gradients on pressure surfaces (isotherms crossing contours / parallel).","Baroklinik / barotropik","Dynamics"],
+ ["—","Thermal wind","Vertical shear of the geostrophic wind; blows parallel to thickness lines with cold air on the left (NH).","Termal rüzgâr","Dynamics"],
+ ["—","Thickness (1000–500 hPa)","Height difference between two pressure levels; proportional to mean layer temperature. ~540 dam ≈ rain/snow line.","Kalınlık (1000–500 hPa)","Upper air"],
+ ["—","Buys-Ballot's law","With your back to the wind, low pressure is on your left (NH).","Buys-Ballot kuralı","Dynamics"],
+ ["—","Dines compensation","Low-level convergence is compensated by upper-level divergence (and vice versa).","Dines karşılama (kompanzasyon) etkisi","Dynamics"],
+ ["—","Trough axis","Line through the points of maximum cyclonic curvature of the contours.","Oluk ekseni","Upper air"],
+ ["—","Positive / negative tilt","Trough axis oriented SW–NE / NW–SE; negative tilt = mature, strong system.","Pozitif / negatif eğim","Upper air"],
+ ["—","Cut-off low","Closed cold low detached from the westerlies; German Kaltlufttropfen.","Kesik alçak / soğuk damla","Upper air"],
+ ["—","Omega block","Persistent Ω-shaped ridge with lows on both sides.","Omega blokajı","Upper air"],
+ ["—","Rex block","Dipole block: a high poleward of a low.","Rex (dipol) blokajı","Upper air"],
+ ["—","Short wave / long (Rossby) wave","Small, fast troughs/ridges vs planetary-scale slow waves.","Kısa dalga / uzun (Rossby) dalga","Upper air"],
+ ["—","Kicker","Upstream trough that sets a stationary cut-off low in motion (within ~2200 km).","Tetikleyici (kicker) oluk","Upper air"],
+ ["PFJ / STJ","Polar-front jet / subtropical jet","Upper-level wind maxima near 300 hPa (PFJ) and 200 hPa (STJ).","Polar cephe jeti / subtropikal jet","Jet"],
+ ["LLJ","Low-level jet","Wind maximum in the lowest 1–2 km (often at 850 hPa).","Alçak seviye jeti","Jet"],
+ ["J","Jet core / jet streak","Local speed maximum along the jet; entrance and exit regions have divergence/convergence quadrants.","Jet çekirdeği / jet şeridi","Jet"],
+ ["RE / LX","Right entrance / left exit","Quadrants of a jet streak with upper divergence and ascent (NH).","Sağ giriş / sol çıkış","Jet"],
+ ["Ci, Cs, Cc","Cirrus, cirrostratus, cirrocumulus","High ice clouds; Ci/Cs often first sign of an approaching warm front.","Sirrus, sirrostratus, sirrokümülüs","Clouds & weather"],
+ ["As, Ac","Altostratus, altocumulus","Middle-level clouds.","Altostratus, altokümülüs","Clouds & weather"],
+ ["Ns, St, Sc","Nimbostratus, stratus, stratocumulus","Low/layer clouds; Ns gives steady rain/snow.","Nimbostratus, stratus, stratokümülüs","Clouds & weather"],
+ ["Cu, Cb","Cumulus, cumulonimbus","Convective clouds; Cb gives showers, thunder, hail.","Kümülüs, kümülonimbus","Clouds & weather"],
+ ["—","Okta","One eighth of the sky; unit of cloud cover.","Okta (gökyüzünün sekizde biri)","Clouds & weather"],
+ ["—","Radiation fog / advection fog","Fog from night-time cooling of the ground / warm moist air moving over a cold surface.","Radyasyon sisi / adveksiyon sisi","Clouds & weather"],
+ ["CAPE / LI","Convective available potential energy / lifted index","Instability measures from soundings.","Konvektif kullanılabilir potansiyel enerji / kaldırma indeksi","Clouds & weather"],
+ ["—","Lodos","Turkish name for the strong SW wind (gale) over the Aegean/Marmara, ahead of Mediterranean lows.","Lodos","Turkish winds"],
+ ["—","Poyraz","Turkish name for the NE wind; strong when a high lies over the Balkans/Black Sea and a low over the E. Mediterranean.","Poyraz","Turkish winds"],
+ ["—","Karayel","Turkish name for the NW wind, typically behind cold fronts from the Balkans/Black Sea.","Karayel","Turkish winds"],
+ ["UTC / Z","Coordinated Universal Time (Zulu)","Time reference of all charts; Turkey = UTC+3.","Eş güdümlü evrensel zaman (Z)","Organisations & data"],
+ ["NWP","Numerical weather prediction","Forecasting with computer models of the atmosphere.","Sayısal hava tahmini","Organisations & data"],
+ ["GFS","Global Forecast System","US (NOAA/NCEP) global model.","ABD küresel tahmin modeli","Organisations & data"],
+ ["ECMWF / IFS","European Centre for Medium-Range Weather Forecasts / Integrated Forecasting System","European centre and its global model.","Avrupa Orta Vadeli Hava Tahminleri Merkezi","Organisations & data"],
+ ["ERA5","ECMWF Reanalysis v5","Global reanalysis dataset (1940–present).","ECMWF yeniden analiz verisi","Organisations & data"],
+ ["DWD","Deutscher Wetterdienst","German national weather service.","Alman Meteoroloji Servisi","Organisations & data"],
+ ["MGM","Meteoroloji Genel Müdürlüğü","Turkish State Meteorological Service.","Meteoroloji Genel Müdürlüğü","Organisations & data"],
+ ["WMO","World Meteorological Organization","UN agency that standardises observations, codes and chart symbols.","Dünya Meteoroloji Örgütü","Organisations & data"],
+ ["SYNOP","Surface synoptic observation code","WMO code for surface weather reports used to plot station models.","Sinoptik yer gözlem kodu","Organisations & data"],
+ ["TEMP","Upper-air sounding code","WMO code for radiosonde observations.","Yukarı hava (radyosonde) gözlem kodu","Organisations & data"],
+];
+(function () { const cats = ["All categories", ...new Set(GL.map(g => g[4]))]; cats.forEach(c => { const o = document.createElement("option"); o.textContent = c; $("gcat").appendChild(o); }); })();
+function renderGloss() {
+  const q = ($("gq").value || "").toLocaleLowerCase("tr"), c = $("gcat").value;
+  const rows = GL.filter(g => (c === "All categories" || g[4] === c) && (!q || g.join(" ").toLocaleLowerCase("tr").includes(q)));
+  $("gloss").innerHTML = `<table><tr><th>Abbreviation</th><th>Term</th><th>Definition</th><th>Turkish</th><th>Category</th></tr>` +
+    rows.map(g => `<tr><td>${g[0]}</td><td>${g[1]}</td><td>${g[2]}</td><td class="tr">${g[3]}</td><td class="small">${g[4]}</td></tr>`).join("") + "</table>";
+  $("gcount").textContent = `${rows.length} entries`; }
+$("gq").oninput = renderGloss; $("gcat").onchange = renderGloss; renderGloss();
+
+fillScen();
 </script>
 </body>
 </html>
