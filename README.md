@@ -26,6 +26,22 @@ The surface charts contain a synthetic frontal cyclone (open wave, occluded, or 
 consistent pressure kinks, temperature contrast, wind shift, pressure tendency, cloud and present
 weather, so fronts can be located from the station data exactly as on a real chart.
 
+## Machine Learning perspective
+
+Drawing a chart by hand is a chain of ML problems: isobars/contours = **spatial regression**,
+H/L centres = **peak/object detection**, fronts = **semantic segmentation** (U-Net), trough/ridge and
+blocking = **image classification/segmentation**, the app's scoring = an **evaluation metric**.
+`ml/objective_analysis_benchmark.py` reconstructs the field from the station plot with classic
+objective analysis (Cressman, Barnes) and ML (thin-plate splines, Gaussian Process regression = kriging):
+
+| RMSE (hPa / gpdm) | nearest | Cressman | Barnes | thin-plate spline | Gaussian Process |
+|---|---|---|---|---|---|
+| surface | 2.03 | 1.07 | 0.81 | 0.27 | **0.19** |
+| 500 hPa | 2.04 | 1.08 | 0.89 | 0.44 | **0.34** |
+
+The Gaussian Process learns the correlation length and noise from the data and also returns an
+uncertainty map. → algorithms, U-Net front-detection plan, skills and references: [`ml/README.md`](ml/README.md)
+
 ## Conventions built in
 
 | Chart | Lines | Base | Interval | Analysis |
